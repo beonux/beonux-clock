@@ -13,8 +13,6 @@ scrolledwindow > undershoot.bottom { background-image: linear-gradient(to top, v
 .note { color: var(--bx-quiet); font-size: 13px; }
 .below > .note { margin: 0 0 8px; }
 .below > .note:last-child { margin: 5px 0 0; }
-/* Beonux Display is for 29 and more: in small words the arms of its x fall apart. */
-.part { font-family: "Beonux Sans"; }
 .below > box > .part:first-child { padding-top: 0; }
 .trouble { margin: 13px 21px 0; padding: 13px; border-radius: 8px; background: var(--bx-card); box-shadow: inset 0 0 0 1px var(--bx-edge); font-weight: 600; }
 
