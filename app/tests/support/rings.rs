@@ -74,10 +74,13 @@ pub fn timer() {
     stage.pass(60);
     let card = stage.card();
     assert!(says(&card.window, "00:00") && says(&card.window, "C’est l’heure"));
+    // The page shows it too, with an empty ring, and there is nothing to pause.
+    let window = stage.usual("timers");
+    assert!(says(&window.timers.all, "00:00"));
+    for_a_while(Duration::from_millis(100));
     until("it sounds", || stage.played() == ["chimes.wav"]);
     press(&card.window, "Une minute de plus");
     assert!(stage.clock.card().is_none());
-    let window = stage.usual("timers");
     assert!(says(&window.timers.all, "01:00"));
     stage.pass(60);
     assert!(stage.clock.card().is_some());

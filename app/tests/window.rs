@@ -4,6 +4,7 @@
 //! What a person does with the clock, in a real window.
 
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 #[path = "support/looks.rs"]
 mod looks;

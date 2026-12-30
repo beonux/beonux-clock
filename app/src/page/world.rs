@@ -243,7 +243,7 @@ impl World {
         ] {
             top.append(part);
         }
-        let band = Band::new();
+        let band = Band::dark();
         let inner = gtk::Box::new(Orientation::Vertical, 0);
         inner.append(&top);
         inner.append(&band.all);

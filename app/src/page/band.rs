@@ -36,23 +36,24 @@ pub struct Light {
 /// How bright it is at a part of the day, from 0 to 1.
 #[must_use]
 pub fn brightness(light: &Light, at: f64) -> f64 {
-    let (rise, set) = (light.rise, light.set);
-    if rise == set {
-        return 0.0;
+    // A day without a sunset is whole, and one without a sunrise is nothing.
+    match light.set - light.rise {
+        1.0 => 1.0,
+        0.0 => 0.0,
+        length => {
+            let near = to_the_edge(length.rem_euclid(1.0), (at - light.rise).rem_euclid(1.0));
+            ((near + DAWN) / (2.0 * DAWN)).clamp(0.0, 1.0)
+        }
     }
-    if (rise, set) == (0.0, 1.0) {
-        return 1.0;
-    }
-    // How long the sun has been up, and how long it stays up.
-    let past = (at - rise).rem_euclid(1.0);
-    let past = if past > 0.5 + (set - rise).rem_euclid(1.0) / 2.0 {
-        past - 1.0
-    } else {
-        past
-    };
-    let length = (set - rise).rem_euclid(1.0);
-    let near = past.min(length - past);
-    ((near + DAWN) / (2.0 * DAWN)).clamp(0.0, 1.0)
+}
+
+/// How far it is to the nearer end of the daylight, less than nothing at night. `past` is the time
+/// since sunrise.
+fn to_the_edge(length: f64, past: f64) -> f64 {
+    let midnight = (1.0 + length) / 2.0;
+    // In the later half of the night the next sunrise is nearer.
+    let past = if past > midnight { past - 1.0 } else { past };
+    past.min(length - past)
 }
 
 /// The band.
@@ -63,16 +64,10 @@ pub struct Band {
     light: Rc<Cell<Light>>,
 }
 
-impl Default for Band {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl Band {
-    /// A dark one.
+    /// A whole night.
     #[must_use]
-    pub fn new() -> Self {
+    pub fn dark() -> Self {
         let light = Rc::new(Cell::new(Light::default()));
         let all = gtk::DrawingArea::builder()
             .content_height(24)

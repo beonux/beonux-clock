@@ -90,6 +90,8 @@ pub fn adds_an_alarm() {
     // Only digits: they open the wheels, and the second wheel follows the first.
     assert!(!key(&window.window, Key::a, none) && !maker.all.is_mapped());
     assert!(key(&window.window, Key::_7, none) && maker.wheels[1].is_focus());
+    // Beside the wheels a digit begins at the first one again.
+    assert!(key(&window.window, Key::_7, none) && maker.wheels[1].is_focus());
     assert_eq!(maker.time(), [7, 12]);
     assert!(key(&maker.wheels[1], Key::_0, none) && key(&maker.wheels[1], Key::_0, none));
     enter(&maker.name, "Get up");
@@ -291,11 +293,12 @@ pub fn turns_a_wheel() {
     assert_eq!(wheel.value(), 8);
     settings.set_gtk_enable_animations(true);
     wheel.turn(0);
-    assert_eq!(
-        drag(72.0, 0.0),
-        wheel.value(),
-        "a press on the chosen one changes nothing"
-    );
+    // A press on the chosen number changes nothing, and one on the next number chooses that.
+    assert_eq!((drag(72.0, 0.0), drag(105.0, 0.0)), (8, 9));
+    // Whoever comes back to a wheel begins a new number.
+    assert!(key(wheel, Key::_1, none));
+    hand::<gtk::EventControllerFocus>(wheel).emit_by_name::<()>("enter", &[]);
+    assert!(key(wheel, Key::_2, none) && wheel.value() == 2);
 }
 
 pub fn starts_a_timer() {
@@ -449,6 +452,7 @@ pub fn keys() {
     assert_eq!(window.frame.page(), "stopwatch");
     window.go("nowhere");
     assert_eq!(window.frame.page(), "stopwatch");
+    assert!(format!("{window:?}").contains("Link"));
     assert!(key(&window.window, Key::w, control));
     until("it is closed", || !window.window.is_visible());
     // Whoever asks again gets a new one.

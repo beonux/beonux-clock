@@ -209,23 +209,24 @@ impl Alarms {
         self.show_the_next(&alarms, now, &home);
         self.after.set_visible(!alarms.is_empty());
         self.others.set_visible(!alarms.is_empty());
-        let is_same = self
-            .shown
-            .borrow()
-            .iter()
-            .map(|row| row.id)
-            .eq(alarms.iter().map(|alarm| alarm.id));
-        if !is_same {
-            clear(&self.rows);
-            self.shown
-                .replace(alarms.iter().map(|alarm| self.row(alarm.id)).collect());
-        }
+        self.list(&alarms);
         let rows = self.shown.borrow();
         self.quiet.during(|| {
             for (row, alarm) in rows.iter().zip(&alarms) {
                 self.fill(row, alarm, now, &home);
             }
         });
+    }
+
+    /// A row for each, and new rows only when there are others.
+    fn list(self: &Rc<Self>, alarms: &[Alarm]) {
+        let ids: Vec<u32> = alarms.iter().map(|alarm| alarm.id).collect();
+        let is_same = self.shown.borrow().iter().map(|row| &row.id).eq(&ids);
+        if !is_same {
+            clear(&self.rows);
+            let rows = ids.into_iter().map(|id| self.row(id));
+            self.shown.replace(rows.collect());
+        }
     }
 
     fn show_the_next(&self, alarms: &[Alarm], now: i64, home: &Zone) {

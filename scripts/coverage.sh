@@ -26,5 +26,6 @@ while read -r program; do programs+=(--object "$program"); done \
 common=("${programs[@]:1}" --instr-profile "$reports/all.profdata" --ignore-filename-regex '/tests/|/support\.rs|/rustc/|/\.cargo/')
 "$tools/llvm-cov" report "${common[@]}" "$PWD/$part/src"
 "$tools/llvm-cov" show "${common[@]}" --show-line-counts-or-regions=false "$PWD/$part/src" |
-  awk '/^\/.*:$/ { file = $0 } /^ *[0-9]+\| *0\|/ { print file, $0; missed = 1 } END { exit missed }'
+  awk '/^\/.*:$/ { file = $0 } /^ *[0-9]+\| *0\|/ { print file, $0; missed = 1 } END { exit missed }' || missed=1
 "$tools/llvm-cov" export "${common[@]}" | python3 -I scripts/regions.py "$PWD/$part/src/"
+exit "${missed:-0}"

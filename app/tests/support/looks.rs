@@ -6,7 +6,10 @@
 use beonux_clock::book::Book;
 use gtk::prelude::*;
 
-use super::stage::{press, seen, shoot, texts, until, Stage};
+use beonux_clock_app::parts::theme;
+use beonux_look::colours::{DUSK, PORCELAIN};
+
+use super::stage::{darken, press, seen, shoot, texts, until, Stage};
 
 /// The things that the drawings show.
 fn drawn(book: &mut Book, now: i64) {
@@ -218,7 +221,12 @@ pub fn finger() {
 pub fn symbols() {
     let stage = Stage::with("symbols", "en_GB.UTF-8", drawn);
     let window = stage.usual("world");
-    let theme = gtk::IconTheme::for_display(&WidgetExt::display(&window.window));
+    // They have the colour of the text in both themes, as all of them have one that is dark.
+    for (dark, colours) in [(true, DUSK), (false, PORCELAIN)] {
+        darken(dark);
+        until("the colours", || theme(&window.window).page == colours.page);
+    }
+    let icons = gtk::IconTheme::for_display(&WidgetExt::display(&window.window));
     let mut names = Vec::new();
     for page in PAGES {
         window.go(page);
@@ -231,9 +239,9 @@ pub fn symbols() {
     for name in names {
         assert!(name.ends_with("-symbolic"), "{name}");
         let (size, way) = (21, gtk::TextDirection::Ltr);
-        let found = theme.lookup_icon(&name, &[], size, 1, way, gtk::IconLookupFlags::empty());
+        let found = icons.lookup_icon(&name, &[], size, 1, way, gtk::IconLookupFlags::empty());
         let place = found.file().map(|file| file.uri().to_string());
-        let place = place.filter(|_| theme.has_icon(&name));
+        let place = place.filter(|_| icons.has_icon(&name));
         assert!(place.is_none_or(|place| place.ends_with(".svg")), "{name}");
     }
 }

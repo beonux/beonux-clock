@@ -107,24 +107,18 @@ impl Timers {
     }
 
     fn listen(self: &Rc<Self>) {
-        let own = Rc::downgrade(self);
-        self.maker
-            .deck
-            .right
-            .connect_clicked(move |_| own.upgrade().iter().for_each(|own| own.start()));
-        let own = Rc::downgrade(self);
-        self.maker
-            .deck
-            .left
-            .connect_clicked(move |_| own.upgrade().iter().for_each(|own| own.empty()));
-        for wheel in &self.maker.wheels {
+        let does = |deed: fn(&Self)| {
             let own = Rc::downgrade(self);
-            wheel.connect_changed(move || own.upgrade().iter().for_each(|own| own.look()));
+            move || own.upgrade().iter().for_each(|own| deed(own))
+        };
+        let (start, empty, typed) = (does(Self::start), does(Self::empty), does(Self::look));
+        let deck = &self.maker.deck;
+        deck.right.connect_clicked(move |_| start());
+        deck.left.connect_clicked(move |_| empty());
+        self.maker.name.connect_changed(move |_| typed());
+        for wheel in &self.maker.wheels {
+            wheel.connect_changed(does(Self::look));
         }
-        let own = Rc::downgrade(self);
-        self.maker
-            .name
-            .connect_changed(move |_| own.upgrade().iter().for_each(|own| own.look()));
     }
 
     /// The buttons only offer what there is to do.

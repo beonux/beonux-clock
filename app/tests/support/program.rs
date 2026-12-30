@@ -12,12 +12,15 @@ use beonux_clock::system::{now, Places};
 
 use super::stage::until;
 
-fn put(folder: &Path, name: &str) {
+fn put(folder: &Path, name: &str, end: u8) {
     let log = folder.join("log");
     let file = folder.join(name);
     std::fs::write(
         &file,
-        format!("#!/bin/sh\necho {name} \"$@\" >> '{}'\n", log.display()),
+        format!(
+            "#!/bin/sh\necho {name} \"$@\" >> '{}'\nexit {end}\n",
+            log.display()
+        ),
     )
     .unwrap();
     std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o700)).unwrap();
@@ -26,8 +29,9 @@ fn put(folder: &Path, name: &str) {
 pub fn run() {
     let folder = std::env::temp_dir().join(format!("beonux-clock-app-{}-run", std::process::id()));
     std::fs::create_dir_all(folder.join("bin")).unwrap();
-    for name in ["systemctl", "systemd-run", "pw-play"] {
-        put(&folder.join("bin"), name);
+    // This systemd does not keep what it is asked for.
+    for (name, end) in [("systemctl", 0), ("systemd-run", 1), ("pw-play", 0)] {
+        put(&folder.join("bin"), name, end);
     }
     let state = folder.join("state");
     let command = |words: &[&str]| {
@@ -44,15 +48,24 @@ pub fn run() {
     let places = Places::new(|name| (name == "XDG_STATE_HOME").then(|| state.clone().into()));
     let mut book = Book::default();
     book.add_timer(1, "Tea", now()).unwrap();
+    book.add_timer(3600, "Bread", now()).unwrap();
     places.keep(&book).unwrap();
     std::thread::sleep(std::time::Duration::from_millis(1100));
-    let mut first = command(&["--page=alarms"]).spawn().unwrap();
+    let told = folder.join("told");
+    let mut first = command(&["--page=alarms"]);
+    let mut first = first
+        .stderr(std::fs::File::create(&told).unwrap())
+        .spawn()
+        .unwrap();
     let log = || std::fs::read_to_string(folder.join("bin/log")).unwrap_or_default();
     until("it rings", || {
         log().contains("pw-play --media-role=Notification")
     });
     until("it plans", || {
         log().contains("systemctl --user --quiet stop beonux-clock-next.timer")
+    });
+    until("it says what went wrong", || {
+        std::fs::read_to_string(&told).unwrap().contains("systemd")
     });
     assert!(log().contains("chimes.wav"), "{}", log());
     // The second one hands its words over, and ends.

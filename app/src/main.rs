@@ -33,10 +33,11 @@ fn planner(places: Places) -> (Rc<dyn Fn()>, std::thread::JoinHandle<()>) {
     let (ask, asked) = channel::<()>();
     let thread = std::thread::spawn(move || {
         while asked.recv().is_ok() {
-            while asked.try_recv().is_ok() {}
-            if let Err(error) = plan(&places, now(), &mut run_one) {
-                eprintln!("beonux-clock-window: {error}");
-            }
+            let _ = asked.try_iter().count();
+            let done = plan(&places, now(), &mut run_one);
+            done.err()
+                .iter()
+                .for_each(|error| eprintln!("beonux-clock-window: {error}"));
         }
     });
     // The thread only ends with the program.

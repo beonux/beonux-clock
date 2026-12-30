@@ -21,7 +21,7 @@ const OFTEN: Duration = Duration::from_millis(20);
 #[derive(Debug)]
 pub struct Sound {
     stop: Option<Sender<()>>,
-    thread: Option<JoinHandle<u32>>,
+    thread: Option<JoinHandle<()>>,
 }
 
 impl Sound {
@@ -31,9 +31,8 @@ impl Sound {
         let (stop, stopped) = channel::<()>();
         let (player, folder, name) = (player.to_vec(), folder.to_owned(), name.to_owned());
         let thread = std::thread::spawn(move || {
-            let mut played = 0;
             let file = written(&folder, &name);
-            while played < rounds {
+            for _ in 0..rounds {
                 let Some(mut child) = begun(&player, file.as_deref()) else {
                     break;
                 };
@@ -42,25 +41,15 @@ impl Sound {
                     if stopped.recv_timeout(OFTEN) != Err(RecvTimeoutError::Timeout) {
                         let _ = child.kill();
                         let _ = child.wait();
-                        return played;
+                        return;
                     }
                 }
-                played += 1;
             }
-            played
         });
         Self {
             stop: Some(stop),
             thread: Some(thread),
         }
-    }
-
-    /// Wait until it is over, and say how many rounds were heard to their end.
-    pub fn end(mut self) -> u32 {
-        self.thread
-            .take()
-            .and_then(|thread| thread.join().ok())
-            .unwrap_or_default()
     }
 }
 
@@ -80,18 +69,18 @@ fn written(folder: &Path, name: &str) -> Option<PathBuf> {
         .unwrap_or(&SOUNDS[0]);
     let file = folder.join(name).with_extension("wav");
     if !file.is_file() {
-        std::fs::create_dir_all(folder).ok()?;
         let new = file.with_extension("new");
-        std::fs::write(&new, wave(name)).ok()?;
-        std::fs::rename(&new, &file).ok()?;
+        std::fs::create_dir_all(folder)
+            .and_then(|()| std::fs::write(&new, wave(name)))
+            .and_then(|()| std::fs::rename(&new, &file))
+            .ok()?;
     }
     Some(file)
 }
 
 fn begun(player: &[String], file: Option<&Path>) -> Option<Child> {
-    let (program, words) = player.split_first()?;
-    let mut command = Command::new(program);
-    let silent = command.args(words).arg(file?);
+    let mut command = Command::new(player.first().map_or("", String::as_str));
+    let silent = command.args(player.iter().skip(1)).arg(file?);
     let silent = silent
         .stdin(Stdio::null())
         .stdout(Stdio::null())

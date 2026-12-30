@@ -203,9 +203,17 @@ impl Card {
     /// Ring again later, or be done with it. Then comes the next one, if there is one.
     fn answer(&self, is_later: bool) {
         self.sound.take();
-        let Some(call) = self.calls.borrow_mut().pop_front() else {
-            return;
-        };
+        let call = self.calls.borrow_mut().pop_front();
+        call.iter().for_each(|call| self.settle(call, is_later));
+        if self.calls.borrow().is_empty() {
+            self.is_done.set(true);
+            self.window.close();
+        } else {
+            self.show();
+        }
+    }
+
+    fn settle(&self, call: &Call, is_later: bool) {
         self.link
             .change(|book, now| match (call.is_timer, is_later) {
                 (true, true) => book
@@ -220,12 +228,6 @@ impl Card {
                 // It is off since it began to ring.
                 (false, false) => {}
             });
-        if self.calls.borrow().is_empty() {
-            self.is_done.set(true);
-            self.window.close();
-        } else {
-            self.show();
-        }
     }
 
     fn close_all(&self) {
@@ -235,10 +237,14 @@ impl Card {
     }
 
     fn show(&self) {
-        let calls = self.calls.borrow();
-        let Some(call) = calls.front() else {
-            return;
-        };
+        self.calls
+            .borrow()
+            .front()
+            .iter()
+            .for_each(|call| self.tell(call));
+    }
+
+    fn tell(&self, call: &Call) {
         self.glyphs[0].set_visible(!call.is_timer);
         self.glyphs[1].set_visible(call.is_timer);
         let name = self.say(&call.name, call);

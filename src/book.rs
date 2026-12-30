@@ -138,6 +138,23 @@ fn recent(line: &mut &str) -> Option<Recent> {
     })
 }
 
+fn alarm_line(alarm: &Alarm) -> String {
+    let on = if alarm.on { "on" } else { "off" };
+    let again = alarm.again.map_or("-".into(), |again| again.to_string());
+    let (id, minute, days) = (alarm.id, alarm.minute, alarm.days.bits());
+    let (sound, name) = (&alarm.sound, &alarm.name);
+    format!("alarm {id} {minute} {days} {on} {again} {sound} {name}\n")
+}
+
+fn timer_line(timer: &Timer) -> String {
+    let (how, value) = match timer.state {
+        State::Runs(end) => ("runs", end),
+        State::Paused(left) => ("paused", left),
+    };
+    let (id, length, sound, name) = (timer.id, timer.length, &timer.sound, &timer.name);
+    format!("timer {id} {length} {how} {value} {sound} {name}\n")
+}
+
 impl Book {
     /// Read the text of [`Book::text`].
     pub fn read(text: &str) -> Self {
@@ -218,23 +235,10 @@ impl Book {
             text += &format!("city {zone}\n");
         }
         for alarm in &self.alarms {
-            let on = if alarm.on { "on" } else { "off" };
-            let again = alarm.again.map_or("-".into(), |again| again.to_string());
-            let (id, minute, days) = (alarm.id, alarm.minute, alarm.days.bits());
-            text += &format!(
-                "alarm {id} {minute} {days} {on} {again} {} {}\n",
-                alarm.sound, alarm.name
-            );
+            text += &alarm_line(alarm);
         }
         for timer in &self.timers {
-            let (how, value) = match timer.state {
-                State::Runs(end) => ("runs", end),
-                State::Paused(left) => ("paused", left),
-            };
-            text += &format!(
-                "timer {} {} {how} {value} {} {}\n",
-                timer.id, timer.length, timer.sound, timer.name
-            );
+            text += &timer_line(timer);
         }
         for one in &self.recent {
             text += &format!("recent {} {} {}\n", one.seconds, one.sound, one.name);

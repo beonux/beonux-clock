@@ -45,8 +45,8 @@ mod imp {
         pub(super) value: Cell<u32>,
         /// How many numbers the wheel still has to turn until the chosen one stands in the middle.
         pub(super) rest: Cell<f64>,
-        /// The chosen number when a finger came.
-        pub(super) begun: Cell<u32>,
+        /// The chosen number when a finger came, and where it came.
+        pub(super) begun: Cell<(u32, f64)>,
         /// What was typed so far, while another digit can follow.
         pub(super) typed: Cell<Option<u32>>,
         /// The wheel that gets the keys when nothing more can follow here.
@@ -118,7 +118,9 @@ impl Wheel {
             Property::ValueMax(f64::from(count) - 1.0),
         ]);
         wheel.tell();
-        wheel.listen();
+        wheel.hear_a_finger();
+        wheel.hear_a_mouse();
+        wheel.hear_keys();
         wheel
     }
 
@@ -197,45 +199,49 @@ impl Wheel {
         });
     }
 
-    fn listen(&self) {
+    /// A finger turns it, and a press on a number chooses it.
+    fn hear_a_finger(&self) {
         let drag = gtk::GestureDrag::new();
-        drag.connect_drag_begin(|drag, _, _| {
+        let own = self.downgrade();
+        drag.connect_drag_begin(move |drag, _, start| {
             // Nothing else may move under this finger.
             drag.set_state(gtk::EventSequenceState::Claimed);
-            drag.widget().and_downcast::<Self>().iter().for_each(|own| {
+            own.upgrade().iter().for_each(|own| {
                 own.grab_focus();
-                own.imp().begun.set(own.value());
+                own.imp().begun.set((own.value(), start));
             });
         });
-        drag.connect_drag_update(|drag, _, down| {
-            drag.widget()
-                .and_downcast::<Self>()
-                .iter()
-                .for_each(|own| own.pull(down));
+        let own = self.downgrade();
+        drag.connect_drag_update(move |_, _, down| {
+            own.upgrade().iter().for_each(|own| own.pull(down));
         });
-        drag.connect_drag_end(|drag, _, down| {
-            let start = drag.start_point().map_or(0.0, |point| point.1);
-            drag.widget()
-                .and_downcast::<Self>()
-                .iter()
-                .for_each(|own| own.leave(start, down));
+        let own = self.downgrade();
+        drag.connect_drag_end(move |_, _, down| {
+            own.upgrade().iter().for_each(|own| own.leave(down));
         });
         self.add_controller(drag);
+    }
+
+    /// So does the wheel of a mouse, one number at a time.
+    fn hear_a_mouse(&self) {
         let flags =
             gtk::EventControllerScrollFlags::VERTICAL | gtk::EventControllerScrollFlags::DISCRETE;
         let scroll = gtk::EventControllerScroll::new(flags);
-        scroll.connect_scroll(|scroll, _, down| {
-            let own = scroll.widget().and_downcast::<Self>();
-            own.iter().for_each(|own| own.turn(down as i64));
+        let own = self.downgrade();
+        scroll.connect_scroll(move |_, _, down| {
+            own.upgrade().iter().for_each(|own| own.turn(down as i64));
             glib::Propagation::Stop
         });
         self.add_controller(scroll);
+    }
+
+    fn hear_keys(&self) {
         let keys = gtk::EventControllerKey::new();
-        keys.connect_key_pressed(|keys, key, _, state| {
+        let own = self.downgrade();
+        keys.connect_key_pressed(move |_, key, _, state| {
             let is_plain = !state.contains(gdk::ModifierType::CONTROL_MASK);
-            let own = keys.widget().and_downcast::<Self>().filter(|_| is_plain);
-            let is_done = own.is_some_and(|own| own.press(key));
-            if is_done {
+            let own = own.upgrade().filter(|_| is_plain);
+            if own.is_some_and(|own| own.press(key)) {
                 glib::Propagation::Stop
             } else {
                 glib::Propagation::Proceed
@@ -243,14 +249,21 @@ impl Wheel {
         });
         self.add_controller(keys);
         // Whoever comes back begins a new number.
-        self.connect_has_focus_notify(|own| own.imp().typed.set(None));
+        let focus = gtk::EventControllerFocus::new();
+        let own = self.downgrade();
+        focus.connect_enter(move |_| {
+            own.upgrade()
+                .iter()
+                .for_each(|own| own.imp().typed.set(None));
+        });
+        self.add_controller(focus);
     }
 
     /// A finger has moved the wheel so many pixels down since it came.
     fn pull(&self, down: f64) {
         let own = self.imp();
         let steps = -down / ROW;
-        let value = step(own.begun.get(), steps.round() as i64, own.count.get());
+        let value = step(own.begun.get().0, steps.round() as i64, own.count.get());
         let is_new = own.value.replace(value) != value;
         own.rest.set(steps.round() - steps);
         if is_new {
@@ -260,12 +273,12 @@ impl Wheel {
     }
 
     /// The finger is gone. If it did not move, it pressed on a number.
-    fn leave(&self, start: f64, down: f64) {
+    fn leave(&self, down: f64) {
         if down.abs() >= PRESS {
             self.roll();
             return;
         }
-        let from = start - f64::from(self.height()) / 2.0;
+        let from = self.imp().begun.get().1 - f64::from(self.height()) / 2.0;
         let near = |steps: &i64| {
             let place = place(*steps as f64).map_or(f64::MAX, |place| place.0);
             (place - from).abs()
