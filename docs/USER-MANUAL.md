@@ -35,14 +35,16 @@ A program can count down by itself from `end_ms`, so `--follow` writes nothing w
 ```text
 city Asia/Tokyo
 alarm 1 450 31 on - bell Get up
-timer 2 600000 paused 420000 Tea
+timer 2 600000 paused 420000 chimes Tea
+recent 600 chimes Tea
 ```
 
 | Line | What follows |
 | :--- | :--- |
 | `city` | The name of a time zone, as in `/usr/share/zoneinfo` |
 | `alarm` | Number, minutes after midnight, days, `on` or `off`, when it rings again or `-`, sound, name. The days are a sum: Monday 1, Tuesday 2, Wednesday 4, Thursday 8, Friday 16, Saturday 32, Sunday 64. 0 rings once |
-| `timer` | Number, length, `runs` with its end or `paused` with what is left, name. All in milliseconds |
+| `timer` | Number, length, `runs` with its end or `paused` with what is left, sound, name. The lengths in milliseconds |
+| `recent` | A timer that was started before: its length in seconds, sound, name. The last 8 are kept |
 | `watch` | What the stopwatch had counted, and when it was started. Each `round` after it is a mark |
 
 There is room for 99 alarms, 99 timers and 99 cities. A name has at most 60 letters.

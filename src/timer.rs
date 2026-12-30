@@ -8,6 +8,8 @@
 
 /// The longest that a timer can still run: a day.
 pub const LONGEST: i64 = 86_400_000;
+/// The sound of a new timer.
+pub const SOUND: &str = "chimes";
 
 /// Whether a timer runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,6 +31,8 @@ pub struct Timer {
     pub length: i64,
     /// Whether it runs.
     pub state: State,
+    /// The name of its sound, one word.
+    pub sound: String,
 }
 
 impl Timer {
@@ -40,6 +44,7 @@ impl Timer {
             name,
             length,
             state: State::Runs(now + length),
+            sound: SOUND.into(),
         }
     }
 

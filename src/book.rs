@@ -20,6 +20,20 @@ pub const NAME: usize = 60;
 /// The sound of a new alarm.
 pub const SOUND: &str = "bell";
 
+/// So many lengths of the last timers are kept.
+pub const RECENT: usize = 8;
+
+/// A timer that a person has started before, and can start again.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Recent {
+    /// How long it runs, in seconds.
+    pub seconds: u32,
+    /// The name of its sound, one word.
+    pub sound: String,
+    /// The name that the person gave, or none.
+    pub name: String,
+}
+
 /// Everything the clock remembers.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Book {
@@ -27,6 +41,8 @@ pub struct Book {
     pub alarms: Vec<Alarm>,
     /// The timers that run or stand still.
     pub timers: Vec<Timer>,
+    /// The last timers that were started, the newest first. No two have the same length and name.
+    pub recent: Vec<Recent>,
     /// The stopwatch.
     pub watch: Watch,
     /// The zones of the cities, in the order of the page.
@@ -76,7 +92,7 @@ fn again(line: &mut &str) -> Option<Option<i64>> {
     }
 }
 
-/// The sound of an alarm. It is one word, as the name begins after it.
+/// The sound of an alarm or a timer. It is one word, as the name begins after it.
 fn sound(line: &mut &str) -> Option<String> {
     let sound = tidy(word(line)?, 20).replace(' ', "-");
     (!sound.is_empty()).then_some(sound)
@@ -106,9 +122,19 @@ fn timer(line: &mut &str) -> Option<Timer> {
     };
     Some(Timer {
         id,
-        name: tidy(line, NAME),
         length,
         state,
+        sound: sound(line)?,
+        name: tidy(line, NAME),
+    })
+}
+
+fn recent(line: &mut &str) -> Option<Recent> {
+    let longest = (crate::timer::LONGEST / 1000) as u32;
+    Some(Recent {
+        seconds: number(line).filter(|seconds| (1..=longest).contains(seconds))?,
+        sound: sound(line)?,
+        name: tidy(line, NAME),
     })
 }
 
@@ -132,6 +158,7 @@ impl Book {
                 self.add_city(line);
                 Some(())
             }
+            "recent" => self.take_recent(line),
             "seen" => self.take_seen(line),
             "watch" => self.take_watch(line),
             "round" => self.take_round(line),
@@ -151,6 +178,15 @@ impl Book {
         let new = timer(line)?;
         if self.timers.len() < MOST && self.timers.iter().all(|old| old.id != new.id) {
             self.timers.push(new);
+        }
+        Some(())
+    }
+
+    fn take_recent(&mut self, line: &mut &str) -> Option<()> {
+        let new = recent(line)?;
+        let is_new = |old: &Recent| (old.seconds, &old.name) != (new.seconds, &new.name);
+        if self.recent.len() < RECENT && self.recent.iter().all(is_new) {
+            self.recent.push(new);
         }
         Some(())
     }
@@ -196,9 +232,12 @@ impl Book {
                 State::Paused(left) => ("paused", left),
             };
             text += &format!(
-                "timer {} {} {how} {value} {}\n",
-                timer.id, timer.length, timer.name
+                "timer {} {} {how} {value} {} {}\n",
+                timer.id, timer.length, timer.sound, timer.name
             );
+        }
+        for one in &self.recent {
+            text += &format!("recent {} {} {}\n", one.seconds, one.sound, one.name);
         }
         let since = self
             .watch
@@ -244,13 +283,41 @@ impl Book {
 
     /// Start a timer of so many seconds. Its number comes back if there is room.
     pub fn add_timer(&mut self, seconds: u32, name: &str, now: i64) -> Option<u32> {
+        let sound = crate::timer::SOUND.into();
+        let name = name.into();
+        self.start(
+            Recent {
+                seconds,
+                sound,
+                name,
+            },
+            now,
+        )
+    }
+
+    /// Start a timer like this one, and remember it as the newest. Its number comes back if there
+    /// is room.
+    pub fn start(&mut self, mut like: Recent, now: i64) -> Option<u32> {
         let id = self.new_id();
-        (self.timers.len() < MOST).then(|| {
-            let length = i64::from(seconds.max(1)) * 1000;
-            self.timers
-                .push(Timer::new(id, tidy(name, NAME), length, now));
-            id
-        })
+        if self.timers.len() >= MOST {
+            return None;
+        }
+        like.name = tidy(&like.name, NAME);
+        let length = i64::from(like.seconds.max(1)) * 1000;
+        let mut timer = Timer::new(id, like.name.clone(), length, now);
+        timer.sound.clone_from(&like.sound);
+        like.seconds = (timer.length / 1000) as u32;
+        self.timers.push(timer);
+        self.forget(&like);
+        self.recent.insert(0, like);
+        self.recent.truncate(RECENT);
+        Some(id)
+    }
+
+    /// Take away what is remembered of a timer with this length and name.
+    pub fn forget(&mut self, like: &Recent) {
+        self.recent
+            .retain(|old| (old.seconds, &old.name) != (like.seconds, &like.name));
     }
 
     /// Add a city, if it is not there and there is room.
