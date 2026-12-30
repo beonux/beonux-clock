@@ -41,6 +41,36 @@ pub fn span(seconds: i64) -> String {
     }
 }
 
+/// What follows a name begins with a small letter, except for the name of a day where a language
+/// writes it large.
+#[must_use]
+pub fn after(name: &str, text: &str, language: &Language) -> String {
+    let first = text.split([' ', ',']).next().unwrap_or_default();
+    let is_day = DAYS.contains(&first) || SHORT.iter().any(|day| language.say(day) == first);
+    let (large, rest) = text.split_at(text.chars().next().map_or(0, char::len_utf8));
+    let small = if is_day {
+        large.into()
+    } else {
+        large.to_lowercase()
+    };
+    format!("{name}, {small}{rest}")
+}
+
+/// The length of a timer, such as `1 min 30 sec`.
+#[must_use]
+pub fn length(seconds: u32) -> String {
+    let parts = [
+        (seconds / 3600, "h"),
+        (seconds / 60 % 60, "min"),
+        (seconds % 60, "sec"),
+    ];
+    let parts = parts.into_iter().filter(|part| part.0 > 0);
+    parts
+        .map(|(count, unit)| format!("{count} {unit}"))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// The day in another zone, seen from here: 0 is today.
 fn day(ahead: i64) -> &'static str {
     match ahead {
@@ -117,15 +147,13 @@ fn several(days: Days, language: &Language) -> String {
     short.collect::<Vec<_>>().join(" ")
 }
 
-/// When the next alarm rings.
+/// How long it is until the next alarm rings, at the second `next`.
 #[must_use]
-pub fn next(alarms: &[Alarm], now: i64, home: &Zone) -> String {
-    let first = beonux_clock::alarm::first(alarms, now, home);
-    match first {
-        Some((at, _)) => format!("The next one rings in {}.", span(at - now + 59)),
-        None if alarms.is_empty() => "Type a time and press Enter.".into(),
-        None => "No alarm is on.".into(),
-    }
+pub fn next(next: Option<i64>, now: i64) -> String {
+    next.map_or_else(
+        || "Press + to set one.".into(),
+        |next| format!("Rings in {}", span(next - now + 59)),
+    )
 }
 
 #[cfg(test)]
@@ -136,6 +164,23 @@ mod tests {
 
     fn zone(name: &str) -> Zone {
         Zone::read(&std::fs::read(format!("/usr/share/zoneinfo/{name}")).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn what_follows_a_name_begins_small() {
+        let session = |locale: &str| Language::new(locale, crate::session::FRENCH);
+        let (english, french) = (session("en_GB.UTF-8"), session("fr_FR.UTF-8"));
+        for (text, language, line) in [
+            ("Every day", &english, "Run, every day"),
+            ("Monday to Friday", &english, "Run, Monday to Friday"),
+            ("Mo Sa", &english, "Run, Mo Sa"),
+            ("Samedi", &french, "Run, samedi"),
+            ("Lu Sa", &french, "Run, Lu Sa"),
+            ("", &french, "Run, "),
+        ] {
+            assert_eq!(after("Run", text, language), line);
+        }
+        assert_eq!(length(3_690), "1 h 1 min 30 sec");
     }
 
     #[test]

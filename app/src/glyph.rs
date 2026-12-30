@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! The four symbols of the pages. They are drawn here, so that they look the
+//! The symbols of the pages and of the round buttons. They are drawn here, so that they look the
 //! same with every icon theme.
 
 use std::f64::consts::TAU;
@@ -14,12 +14,22 @@ use gtk::prelude::*;
 pub enum Glyph {
     /// The world.
     Globe,
-    /// A clock.
+    /// An alarm clock.
     Alarm,
     /// An hourglass.
     Hourglass,
     /// A stopwatch.
     Watch,
+    /// Leave.
+    Cross,
+    /// Start.
+    Play,
+    /// Wait.
+    Pause,
+    /// Done.
+    Tick,
+    /// Another one.
+    Plus,
 }
 
 /// The symbol in the colour of the text around it, `size` high.
@@ -42,6 +52,19 @@ pub fn new(glyph: Glyph, size: i32) -> gtk::DrawingArea {
     area
 }
 
+/// A round button with a symbol. `name` is for a person who does not see it.
+#[must_use]
+pub fn round(glyph: Glyph, name: &str) -> gtk::Button {
+    let button = gtk::Button::builder()
+        .child(&new(glyph, 21))
+        .focus_on_click(false)
+        .tooltip_text(name)
+        .css_classes(["ball"])
+        .build();
+    button.update_property(&[gtk::accessible::Property::Label(name)]);
+    button
+}
+
 /// Cairo keeps an error, and the next picture begins anew.
 fn line(cr: &Context) {
     let _ = cr.stroke();
@@ -57,7 +80,39 @@ fn draw(cr: &Context, glyph: Glyph) {
         Glyph::Alarm => alarm(cr),
         Glyph::Hourglass => hourglass(cr),
         Glyph::Watch => watch(cr),
+        Glyph::Cross => strokes(
+            cr,
+            &[&[(3.0, 3.0), (13.0, 13.0)], &[(13.0, 3.0), (3.0, 13.0)]],
+        ),
+        Glyph::Tick => strokes(cr, &[&[(2.5, 8.5), (6.5, 12.5), (13.5, 4.0)]]),
+        Glyph::Plus => strokes(
+            cr,
+            &[&[(8.0, 2.5), (8.0, 13.5)], &[(2.5, 8.0), (13.5, 8.0)]],
+        ),
+        Glyph::Play => play(cr),
+        Glyph::Pause => strokes(
+            cr,
+            &[&[(5.5, 3.5), (5.5, 12.5)], &[(10.5, 3.5), (10.5, 12.5)]],
+        ),
     }
+}
+
+fn strokes(cr: &Context, all: &[&[(f64, f64)]]) {
+    for stroke in all {
+        stroke.iter().for_each(|point| cr.line_to(point.0, point.1));
+        cr.new_sub_path();
+    }
+    line(cr);
+}
+
+fn play(cr: &Context) {
+    // Its middle of mass stands in the middle, and not the middle of its width.
+    for point in [(5.0, 3.0), (13.5, 8.0), (5.0, 13.0)] {
+        cr.line_to(point.0, point.1);
+    }
+    cr.close_path();
+    let _ = cr.fill_preserve();
+    line(cr);
 }
 
 fn globe(cr: &Context) {
@@ -76,11 +131,16 @@ fn globe(cr: &Context) {
 }
 
 fn alarm(cr: &Context) {
-    cr.arc(8.0, 8.0, 6.25, 0.0, TAU);
+    cr.arc(8.0, 8.75, 5.5, 0.0, TAU);
     line(cr);
-    cr.move_to(8.0, 4.5);
-    cr.line_to(8.0, 8.0);
-    cr.line_to(10.25, 9.25);
+    cr.move_to(8.0, 5.75);
+    cr.line_to(8.0, 8.75);
+    cr.line_to(10.0, 10.0);
+    line(cr);
+    cr.move_to(1.5, 4.0);
+    cr.line_to(3.75, 1.75);
+    cr.move_to(14.5, 4.0);
+    cr.line_to(12.25, 1.75);
     line(cr);
 }
 

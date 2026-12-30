@@ -11,8 +11,10 @@ use std::time::{Duration, Instant};
 use beonux_clock::book::Book;
 use beonux_clock::system::Places;
 use beonux_clock_app::card::Card;
+use beonux_clock_app::parts::theme;
 use beonux_clock_app::session::Setup;
 use beonux_clock_app::window::{Clock, Window};
+use beonux_look::colours::{DUSK, PORCELAIN};
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 
@@ -235,6 +237,17 @@ pub fn shoot(window: &(impl IsA<gtk::Widget> + IsA<gtk::Native>), name: &str) {
     };
     for (dark, end) in [(true, "dark"), (false, "light")] {
         darken(dark);
+        let wanted = if dark { DUSK } else { PORCELAIN };
+        until("the colours", || theme(window).page == wanted.page);
+        // The third time that it is drawn, the first one is done, with the new colours.
+        let drawn = Rc::new(Cell::new(0));
+        let count = Rc::clone(&drawn);
+        window.add_tick_callback(move |window, _| {
+            window.queue_draw();
+            count.set(count.get() + 1);
+            glib::ControlFlow::from(count.get() < 3)
+        });
+        until("it is drawn anew", || drawn.get() == 3);
         for_a_while(Duration::from_millis(400));
         draw(
             window,

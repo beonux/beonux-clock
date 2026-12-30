@@ -40,7 +40,7 @@ pub fn run(words: &[String], out: &mut dyn Write) -> ExitCode {
             .book()
             .and_then(|book| writeln!(out, "{}", line(&places, &book))),
         ["status", "--follow"] => follow(&places, out),
-        ["plan"] => plan(&places, now(), run_one),
+        ["plan"] => plan(&places, now(), &mut run_one),
         _ => {
             eprint!("{HELP}");
             return ExitCode::from(2);

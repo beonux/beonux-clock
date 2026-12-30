@@ -1,35 +1,35 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Alarms. Type a time and press Enter: that is all.
+//! Alarms. The next one stands at the top, so a wrong day is seen the evening before.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use beonux_clock::alarm::Alarm;
+use beonux_clock::alarm::{first, Alarm, Days};
+use beonux_clock::book::SOUND;
 use beonux_clock::status::clock;
-use beonux_clock::tone::SOUNDS;
 use beonux_clock::words::time;
 use beonux_clock::zone::Zone;
-use gtk::accessible::{Property, State};
+use gtk::accessible::Property;
 use gtk::prelude::*;
 use gtk::Orientation;
 
 use super::{Link, Quiet};
-use crate::parts::{button, clear, line, note, page, Head};
+use crate::glyph::Glyph;
+use crate::maker::Maker;
+use crate::parts::{button, clear, entry, heading, note, page, Entry, Head};
 use crate::say;
+
+/// What a button does with the page.
+type Deed = fn(&Rc<Alarms>);
 
 /// One alarm.
 #[derive(Debug)]
 struct Row {
     id: u32,
-    all: gtk::Box,
-    press: gtk::Button,
-    days: gtk::Label,
+    entry: Entry,
     switch: gtk::Switch,
-    more: gtk::FlowBox,
-    ways: Vec<gtk::ToggleButton>,
-    sounds: Vec<gtk::CheckButton>,
 }
 
 /// The page.
@@ -37,16 +37,27 @@ struct Row {
 pub struct Alarms {
     /// All of it.
     pub all: gtk::Box,
-    /// The name of the page, and the field for a time.
+    /// The name of the page, the field for a time, and the plus.
     pub head: Head,
+    /// Sets a new alarm, or changes one.
+    pub maker: Rc<Maker>,
     link: Link,
-    next: gtk::Label,
+    next: Entry,
+    change: gtk::Button,
+    others: gtk::Label,
+    /// All that is not the wheels.
+    list: gtk::Box,
     rows: gtk::Box,
     after: gtk::Label,
     shown: RefCell<Vec<Row>>,
-    /// The alarm that shows its days, by its number.
-    open: Rc<Cell<Option<u32>>>,
+    /// The alarm that is being changed, by its number.
+    open: Cell<Option<u32>>,
     quiet: Quiet,
+}
+
+/// The numbers of the wheels for a minute of the day.
+fn wheels(minute: u16) -> [u32; 2] {
+    [u32::from(minute) / 60, u32::from(minute) % 60]
 }
 
 impl Alarms {
@@ -54,36 +65,141 @@ impl Alarms {
     #[must_use]
     pub fn new(link: Link) -> Rc<Self> {
         let say = |text: &str| link.session.say(text);
-        let head = Head::new(&say("Alarms"), &say("Such as 7:30 Get up"));
-        let next = note("");
+        let head = Head::new(
+            &say("Alarms"),
+            &say("Such as 7:30 Get up"),
+            &say("New alarm"),
+        );
+        let parts = [(24, "", "Hours"), (60, "", "Minutes")];
+        let maker = Maker::new(&link, &parts, (Glyph::Tick, "Done"));
+        maker.all.set_visible(false);
+        let (next, change) = (entry(), button(&say("Change"), "plain"));
+        change.set_valign(gtk::Align::Center);
+        let first = gtk::Box::builder().spacing(13).css_classes(["row"]).build();
+        first.append(&next.all);
+        first.append(&change);
         let after = note(&say(
             "After a restart, alarms ring once you have signed in.",
         ));
-        let rows = gtk::Box::new(Orientation::Vertical, 0);
+        let (others, rows) = (
+            heading(&say("All alarms")),
+            gtk::Box::new(Orientation::Vertical, 0),
+        );
         let below = gtk::Box::new(Orientation::Vertical, 0);
-        for part in [
-            next.upcast_ref::<gtk::Widget>(),
-            rows.upcast_ref(),
-            after.upcast_ref(),
-        ] {
-            below.append(part);
-        }
+        let list = gtk::Box::new(Orientation::Vertical, 0);
+        list.append(&heading(&say("Next alarm")));
+        list.append(&first);
+        list.append(&others);
+        list.append(&rows);
+        list.append(&after);
+        below.append(&maker.all);
+        below.append(&list);
         let alarms = Rc::new(Self {
             all: page(&head, &below),
             head,
+            maker,
             link,
             next,
+            change,
+            others,
+            list,
             rows,
             after,
             shown: RefCell::default(),
-            open: Rc::default(),
+            open: Cell::default(),
             quiet: Quiet::default(),
         });
-        let own = Rc::downgrade(&alarms);
-        alarms.head.field.connect_activate(move |_| {
-            own.upgrade().iter().for_each(|own| own.take());
-        });
+        alarms.listen();
         alarms
+    }
+
+    fn listen(self: &Rc<Self>) {
+        let deeds: [(&gtk::Button, Deed); 5] = [
+            (&self.head.plus, |own| own.begin(None)),
+            (&self.change, |own| own.begin(own.first())),
+            (&self.maker.deck.left, |own| own.open_the_wheels(false)),
+            (&self.maker.deck.right, |own| own.finish()),
+            (&self.maker.remove, |own| own.remove()),
+        ];
+        for (button, deed) in deeds {
+            let own = Rc::downgrade(self);
+            button.connect_clicked(move |_| own.upgrade().iter().for_each(deed));
+        }
+        let own = Rc::downgrade(self);
+        self.head
+            .field
+            .connect_activate(move |_| own.upgrade().iter().for_each(|own| own.take()));
+    }
+
+    /// The number of the alarm that rings first.
+    fn first(&self) -> Option<u32> {
+        let session = &self.link.session;
+        let (now, home) = (session.now().div_euclid(1000), session.home().1);
+        first(&session.book().alarms, now, &home).map(|(_, alarm)| alarm.id)
+    }
+
+    /// Either the wheels or the list. One thing at a time is easier to read.
+    fn open_the_wheels(&self, is_open: bool) {
+        self.maker.all.set_visible(is_open);
+        self.list.set_visible(!is_open);
+    }
+
+    /// Go back to the list. Says whether the wheels were there.
+    pub fn leave(&self) -> bool {
+        let was_open = self.maker.all.is_visible();
+        self.open_the_wheels(false);
+        was_open
+    }
+
+    /// Open the wheels, for this alarm or for a new one.
+    pub fn begin(self: &Rc<Self>, id: Option<u32>) {
+        let session = &self.link.session;
+        let mut book = session.book();
+        let there = id.and_then(|id| book.alarm(id).cloned());
+        self.open.set(there.as_ref().map(|alarm| alarm.id));
+        self.maker.remove.set_visible(there.is_some());
+        if let Some(alarm) = there {
+            self.maker
+                .show(&wheels(alarm.minute), &alarm.name, &alarm.sound, alarm.days);
+        } else {
+            let (_, second) = session.home().1.local(session.now().div_euclid(1000));
+            self.maker
+                .show(&wheels((second / 60) as u16), "", SOUND, Days::ONCE);
+        }
+        self.open_the_wheels(true);
+        self.maker.wheels[0].grab_focus();
+    }
+
+    /// Set the alarm that the wheels show.
+    fn finish(&self) {
+        let (maker, id) = (&self.maker, self.open.get());
+        let time = maker.time();
+        let minute = (time[0] * 60 + time[1]) as u16;
+        let (name, sound, days) = (
+            maker.name.text(),
+            maker.sounds.chosen(),
+            maker.chosen_days(),
+        );
+        self.open_the_wheels(false);
+        self.link.change(|book, _| {
+            let id = id.or_else(|| book.add_alarm(minute, ""));
+            let alarm = id.and_then(|id| book.alarm(id));
+            alarm.into_iter().for_each(|alarm| {
+                alarm.minute = minute;
+                alarm.name = beonux_clock::words::tidy(&name, beonux_clock::book::NAME);
+                alarm.sound = sound.into();
+                alarm.days = days;
+                // Whoever sets it wants it to ring, and not at the time that it had before.
+                alarm.switch(false);
+                alarm.switch(true);
+            });
+        });
+    }
+
+    fn remove(&self) {
+        self.open_the_wheels(false);
+        let id = self.open.take().unwrap_or_default();
+        self.link.change(|book, _| book.remove(id));
     }
 
     /// Set the alarm that was typed.
@@ -104,9 +220,9 @@ impl Alarms {
         let (now, home) = (session.now().div_euclid(1000), session.home().1);
         let mut alarms = session.book().alarms;
         alarms.sort_by_key(|alarm| (alarm.minute, alarm.id));
-        self.next
-            .set_label(&session.say(&say::next(&alarms, now, &home)));
+        self.show_the_next(&alarms, now, &home);
         self.after.set_visible(!alarms.is_empty());
+        self.others.set_visible(!alarms.is_empty());
         let is_same = self
             .shown
             .borrow()
@@ -116,7 +232,7 @@ impl Alarms {
         if !is_same {
             clear(&self.rows);
             self.shown
-                .replace(alarms.iter().map(|alarm| self.row(alarm)).collect());
+                .replace(alarms.iter().map(|alarm| self.row(alarm.id)).collect());
         }
         let rows = self.shown.borrow();
         self.quiet.during(|| {
@@ -126,87 +242,44 @@ impl Alarms {
         });
     }
 
-    fn fill(&self, row: &Row, alarm: &Alarm, now: i64, home: &Zone) {
+    fn show_the_next(&self, alarms: &[Alarm], now: i64, home: &Zone) {
         let session = &self.link.session;
-        let days = say::days(alarm, now, home, &session.language);
-        row.days.set_label(&days);
+        let next = first(alarms, now, home);
+        let text = next.as_ref().map(|(at, _)| clock(home.local(*at).1));
+        self.next
+            .time
+            .set_label(&text.unwrap_or_else(|| session.say("No alarm")));
+        self.next
+            .note
+            .set_label(&session.say(&say::next(next.as_ref().map(|next| next.0), now)));
+        self.next.set_quiet(next.is_none());
+        self.change.set_visible(next.is_some());
+    }
+
+    fn fill(&self, row: &Row, alarm: &Alarm, now: i64, home: &Zone) {
+        let days = say::days(alarm, now, home, &self.link.session.language);
         let time = clock(i64::from(alarm.minute) * 60);
-        let all = format!("{time} {}, {days}", alarm.name);
-        row.press.update_property(&[Property::Label(&all)]);
+        let name = if alarm.name.is_empty() {
+            days
+        } else {
+            say::after(&alarm.name, &days, &self.link.session.language)
+        };
+        row.entry.time.set_label(&time);
+        row.entry.note.set_label(&name);
+        row.entry.set_quiet(!alarm.on);
+        let all = format!("{time}, {name}");
+        row.entry.press.update_property(&[Property::Label(&all)]);
         row.switch.update_property(&[Property::Label(&all)]);
         row.switch.set_active(alarm.on);
-        if alarm.on {
-            row.all.remove_css_class("off");
-        } else {
-            row.all.add_css_class("off");
-        }
-        for (day, way) in row.ways.iter().enumerate() {
-            way.set_active(alarm.days.has(day as u8));
-        }
-        for (sound, name) in row.sounds.iter().zip(SOUNDS) {
-            sound.set_active(alarm.sound == name);
-        }
-        let is_open = self.open.get() == Some(alarm.id);
-        row.more.set_visible(is_open);
-        row.press.update_state(&[State::Expanded(Some(is_open))]);
     }
 
-    fn row(self: &Rc<Self>, alarm: &Alarm) -> Row {
-        let id = alarm.id;
-        let time = line("digits");
-        time.set_label(&clock(i64::from(alarm.minute) * 60));
-        time.set_ellipsize(gtk::pango::EllipsizeMode::None);
-        let (name, days) = (line("heading"), line("note"));
-        name.set_label(&alarm.name);
-        name.set_visible(!alarm.name.is_empty());
-        // A narrow window has room for two lines of it, and none of it may be missing.
-        days.set_ellipsize(gtk::pango::EllipsizeMode::None);
-        days.set_wrap(true);
-        let words = gtk::Box::new(Orientation::Vertical, 3);
-        words.set_valign(gtk::Align::Center);
-        words.set_hexpand(true);
-        words.append(&name);
-        words.append(&days);
-        let inner = gtk::Box::new(Orientation::Horizontal, 0);
-        inner.append(&time);
-        inner.append(&words);
-        let press = gtk::Button::builder()
-            .child(&inner)
-            .hexpand(true)
-            .css_classes(["open"])
-            .build();
+    /// A press on it opens the wheels.
+    fn row(self: &Rc<Self>, id: u32) -> Row {
+        let entry = entry();
         let own = Rc::downgrade(self);
-        press.connect_clicked(move |_| {
-            own.upgrade().iter().for_each(|own| {
-                own.open.set((own.open.get() != Some(id)).then_some(id));
-                own.show();
-            });
+        entry.press.connect_clicked(move |_| {
+            own.upgrade().iter().for_each(|own| own.begin(Some(id)));
         });
-        let switch = self.switch(id);
-        let top = gtk::Box::new(Orientation::Horizontal, 13);
-        top.append(&press);
-        top.append(&switch);
-        let all = gtk::Box::builder()
-            .orientation(Orientation::Vertical)
-            .css_classes(["card"])
-            .build();
-        let (more, ways, sounds) = self.more(id);
-        all.append(&top);
-        all.append(&more);
-        self.rows.append(&all);
-        Row {
-            id,
-            all,
-            press,
-            days,
-            switch,
-            more,
-            ways,
-            sounds,
-        }
-    }
-
-    fn switch(&self, id: u32) -> gtk::Switch {
         let switch = gtk::Switch::builder().valign(gtk::Align::Center).build();
         let (link, quiet) = (self.link.clone(), self.quiet.clone());
         switch.connect_active_notify(move |switch| {
@@ -219,91 +292,10 @@ impl Alarms {
                 });
             }
         });
-        switch
-    }
-
-    /// The days, the sound and Remove. They go below each other where there is no room.
-    fn more(&self, id: u32) -> (gtk::FlowBox, Vec<gtk::ToggleButton>, Vec<gtk::CheckButton>) {
-        let days = gtk::Box::new(Orientation::Horizontal, 0);
-        let ways: Vec<_> = (0..7).map(|day| self.day(id, day)).collect();
-        ways.iter().for_each(|way| days.append(way));
-        let (sound, sounds) = self.sound(id);
-        let remove = button(&self.link.session.say("Remove"), "plain");
-        let link = self.link.clone();
-        remove.connect_clicked(move |_| link.change(|book, _| book.remove(id)));
-        let hands = gtk::Box::new(Orientation::Horizontal, 8);
-        hands.set_halign(gtk::Align::End);
-        hands.append(&sound);
-        hands.append(&remove);
-        let more = gtk::FlowBox::builder()
-            .selection_mode(gtk::SelectionMode::None)
-            .max_children_per_line(2)
-            .css_classes(["more"])
-            .build();
-        for part in [&days, &hands] {
-            let child = gtk::FlowBoxChild::builder()
-                .child(part)
-                .focusable(false)
-                .build();
-            more.insert(&child, -1);
-        }
-        (more, ways, sounds)
-    }
-
-    fn day(&self, id: u32, day: u8) -> gtk::ToggleButton {
-        let session = &self.link.session;
-        let at = usize::from(day);
-        let way = gtk::ToggleButton::builder()
-            .label(session.say(say::SHORT[at]))
-            .css_classes(["day"])
-            .build();
-        way.update_property(&[Property::Label(&session.say(say::DAYS[at]))]);
-        let (link, quiet) = (self.link.clone(), self.quiet.clone());
-        way.connect_toggled(move |_| {
-            if !quiet.is_on() {
-                link.change(|book, _| {
-                    let alarm = book.alarm(id);
-                    alarm
-                        .into_iter()
-                        .for_each(|alarm| alarm.days = alarm.days.toggled(day));
-                });
-            }
-        });
-        way
-    }
-
-    /// The sounds. One that is chosen is heard once.
-    fn sound(&self, id: u32) -> (gtk::MenuButton, Vec<gtk::CheckButton>) {
-        let list = gtk::Box::new(Orientation::Vertical, 0);
-        let popover = gtk::Popover::builder()
-            .child(&list)
-            .has_arrow(false)
-            .css_classes(["lines"])
-            .build();
-        let mut all: Vec<gtk::CheckButton> = Vec::new();
-        for (name, shown) in SOUNDS.into_iter().zip(["Bell", "Chimes", "Wood", "Pulse"]) {
-            let choice = gtk::CheckButton::with_label(&self.link.session.say(shown));
-            choice.set_group(all.first());
-            let (link, quiet) = (self.link.clone(), self.quiet.clone());
-            choice.connect_active_notify(move |choice| {
-                if choice.is_active() && !quiet.is_on() {
-                    link.change(|book, _| {
-                        let alarm = book.alarm(id);
-                        alarm
-                            .into_iter()
-                            .for_each(|alarm| alarm.sound = name.into());
-                    });
-                    (link.hear)(name);
-                }
-            });
-            list.append(&choice);
-            all.push(choice);
-        }
-        let open = gtk::MenuButton::builder()
-            .label(self.link.session.say("Sound"))
-            .popover(&popover)
-            .css_classes(["choice"])
-            .build();
-        (open, all)
+        let all = gtk::Box::builder().spacing(13).css_classes(["row"]).build();
+        all.append(&entry.all);
+        all.append(&switch);
+        self.rows.append(&all);
+        Row { id, entry, switch }
     }
 }

@@ -194,6 +194,7 @@ mod tests {
         let french = Language::new("fr_FR.UTF-8", FRENCH);
         let sources = [
             include_str!("card.rs"),
+            include_str!("maker.rs"),
             include_str!("frame.rs"),
             include_str!("window.rs"),
             include_str!("page/world.rs"),
@@ -240,14 +241,23 @@ mod tests {
             "less than a minute",
             "Yesterday, 1 hour behind",
             "Tomorrow, 5 hours 30 minutes ahead",
-            "No alarm is on.",
-            "The next one rings in 1 minute.",
-            "Type a time and press Enter.",
+            "No alarm",
+            "To begin with",
+            "Recent",
+            "None",
+            "Hours",
+            "Minutes",
+            "Seconds",
+            "hours",
+            "sec",
+            "30 sec",
+            "Rings in 1 minute",
+            "Press + to set one.",
             "1 hour 1 minute",
         ];
         texts.extend(more.map(str::to_owned));
         // These are the same word in both languages.
-        let same = ["Menu", "Pause"];
+        let same = ["Menu", "Pause", "Minutes", "1 minute", "+1 min"];
         for text in texts.iter().filter(|text| !same.contains(&text.as_str())) {
             assert_ne!(&french.say(text), text);
         }
@@ -256,8 +266,8 @@ mod tests {
             "Demain, 5 heures 30 minutes d’avance"
         );
         assert_eq!(
-            french.say("The next one rings in 1 minute."),
-            "La prochaine sonne dans 1 minute."
+            french.say("Rings in 1 hour 1 minute"),
+            "Sonne dans 1 heure 1 minute"
         );
     }
 }

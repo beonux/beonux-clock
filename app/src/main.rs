@@ -34,7 +34,7 @@ fn planner(places: Places) -> (Rc<dyn Fn()>, std::thread::JoinHandle<()>) {
     let thread = std::thread::spawn(move || {
         while asked.recv().is_ok() {
             while asked.try_recv().is_ok() {}
-            if let Err(error) = plan(&places, now(), run_one) {
+            if let Err(error) = plan(&places, now(), &mut run_one) {
                 eprintln!("beonux-clock-window: {error}");
             }
         }

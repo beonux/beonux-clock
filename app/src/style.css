@@ -16,17 +16,16 @@ button.way:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -5
 button.way:checked:focus-visible { outline-color: var(--bx-ink); outline-offset: -8px; }
 .left, .even { font-feature-settings: "tnum"; }
 
-/* The same four ways at the lower edge of a narrow window. */
-.tabs { background: var(--bx-card); border-top: 1px solid var(--bx-rim); padding: 5px 0 8px; }
-button.tab { min-height: 55px; padding: 0; border: none; border-radius: 13px; background: none; box-shadow: none; color: var(--bx-text); }
-.tab .pill { border-radius: 21px; }
-button.tab:hover .pill { background: var(--bx-raised); }
-button.tab:checked .pill { background: var(--bx-accent); color: var(--bx-ink); }
-button.tab:checked .name { font-weight: 600; }
+/* The same four ways at the lower edge of a narrow window, near the thumb. */
+.tabs { margin: 5px 13px 13px; padding: 5px; border-radius: 34px; background: var(--bx-raised); box-shadow: inset 0 0 0 1px var(--bx-rim); }
+button.tab { min-height: 55px; min-width: 55px; padding: 0; border: none; border-radius: 29px; background: none; box-shadow: none; color: var(--bx-text); }
+.tab .name { font-size: 11px; font-weight: 600; }
+button.tab:hover { box-shadow: inset 0 0 0 1px var(--bx-edge); }
+button.tab:checked { background: var(--bx-page); color: var(--bx-accent); }
 button.tab:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }
 
 .head { padding: 21px 21px 13px; }
-.narrow .head { padding: 5px 21px 8px; }
+.narrow .head { padding: 5px 21px 13px; }
 .display { font-family: "Beonux Display", "Beonux Sans"; font-size: 29px; font-weight: 700; }
 .below { padding: 0 21px 21px; }
 .note { color: var(--bx-quiet); font-size: 13px; }
@@ -46,11 +45,37 @@ entry.field placeholder { color: var(--bx-quiet); opacity: 1; }
 entry.field image { margin: 0 8px 0 0; opacity: 1; color: var(--bx-text); }
 entry.field selection { background: var(--bx-accent); color: var(--bx-ink); }
 
-/* The digits. Light ones only where they are large. */
-.digits { min-width: 144px; font-family: "Beonux Display", "Beonux Sans"; font-size: 47px; font-weight: 400; }
-.narrow .place .digits, .narrow .open .digits { min-width: 89px; font-size: 29px; }
+/* The digits, thin where they are large. */
+.digits { font-family: "Beonux Display", "Beonux Sans"; font-size: 47px; font-weight: 300; }
+.digits.off { color: var(--bx-quiet); }
+.place .digits { min-width: 144px; font-weight: 400; }
+.narrow .place .digits { min-width: 89px; font-size: 29px; }
 .large { font-family: "Beonux Display", "Beonux Sans"; font-size: 76px; font-weight: 300; line-height: 1; }
 .narrow .large.long { font-size: 47px; }
+.part { font-family: "Beonux Display", "Beonux Sans"; font-size: 18px; font-weight: 700; margin: 13px 0 0; }
+
+/* A list has lines, and no cards. */
+.row { padding: 5px 0 8px; border-bottom: 1px solid var(--bx-rim); }
+.part + .row, .part + box { border-top: 1px solid var(--bx-rim); }
+.part { padding: 0 0 8px; }
+
+/* The wheels, over a band that shows what is chosen. */
+wheel { font-family: "Beonux Display", "Beonux Sans"; font-size: 21px; font-weight: 400; font-feature-settings: "tnum"; color: var(--bx-text); border-radius: 13px; }
+wheel:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -5px; }
+.band { min-height: 34px; border-radius: 13px; background: var(--bx-raised); box-shadow: inset 0 0 0 1px var(--bx-edge); }
+.maker .heading { margin: 0 13px 0 0; }
+
+/* The name, the sound and the days. */
+.sheet { padding: 0 13px; border-radius: 13px; background: var(--bx-card); }
+.sheet .line { min-height: 34px; padding: 5px 0; }
+.sheet .line + .line { border-top: 1px solid var(--bx-rim); }
+entry.flat { min-height: 34px; padding: 5px 0; border: none; background: none; box-shadow: none; outline: none; color: var(--bx-text); caret-color: var(--bx-text); }
+entry.flat:focus-within { box-shadow: inset 0 -2px 0 var(--bx-accent); }
+entry.flat placeholder { color: var(--bx-quiet); opacity: 1; }
+entry.flat selection { background: var(--bx-accent); color: var(--bx-ink); }
+menubutton.choice > button { min-height: 34px; padding: 5px 0; border: none; border-radius: 8px; background: none; box-shadow: none; color: var(--bx-text); font-weight: 500; }
+menubutton.choice > button:hover { background: none; color: var(--bx-accent); }
+menubutton.choice > button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -3px; }
 
 /* A city. Only what can be opened is a button. */
 .city { font-size: 18px; font-weight: 600; }
@@ -58,30 +83,27 @@ entry.field selection { background: var(--bx-accent); color: var(--bx-ink); }
 button.open { padding: 0; border: none; border-radius: 8px; background: none; box-shadow: none; color: inherit; font-weight: inherit; }
 button.open:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 2px; }
 
-button.plain, button.main, menubutton.choice > button {
+button.plain, button.main {
   min-height: 34px; margin: 0 -5px; padding: 0 13px;
   border: 5px solid transparent; border-radius: 13px;
   background: var(--bx-raised); background-clip: padding-box;
   box-shadow: inset 0 0 0 1px var(--bx-edge); color: var(--bx-text); font-weight: 500;
 }
 button.main { background-color: var(--bx-accent); box-shadow: none; color: var(--bx-ink); font-weight: 600; }
-button.plain:hover, menubutton.choice > button:hover { box-shadow: inset 0 0 0 2px var(--bx-edge); }
+button.plain:hover { box-shadow: inset 0 0 0 2px var(--bx-edge); }
 button.main:hover { box-shadow: inset 0 0 0 2px var(--bx-ink); }
 button.plain:disabled, button.main:disabled { background: none; border-color: transparent; border-style: solid; box-shadow: inset 0 0 0 1px var(--bx-rim); color: var(--bx-quiet); }
-button.plain:focus-visible, button.main:focus-visible, menubutton.choice > button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -3px; }
+button.plain:focus-visible, button.main:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -3px; }
 button.main:focus-visible { outline-color: var(--bx-text); outline-offset: -2px; }
 
-.card { padding: 0 13px; border-radius: 13px; background: var(--bx-card); margin: 0 0 5px; }
-.card button.open { min-height: 55px; padding: 8px 0; }
-.card.off .digits, .card.off .heading { color: var(--bx-quiet); }
-.card .more { margin: 8px 0 8px -5px; }
-.more > flowboxchild, flowbox > flowboxchild { padding: 0; margin: 0; background: none; outline: none; }
+flowbox > flowboxchild { padding: 0; margin: 0; background: none; outline: none; }
 button.day {
   min-width: 34px; min-height: 34px; padding: 0;
   border: 5px solid transparent; border-radius: 50%;
   background: var(--bx-raised); background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--bx-edge);
   color: var(--bx-text); font-weight: 500;
 }
+.days { margin: 0 -5px 0 0; }
 button.day:hover { box-shadow: inset 0 0 0 2px var(--bx-edge); }
 button.day:checked { background-color: var(--bx-accent); box-shadow: none; color: var(--bx-ink); font-weight: 600; }
 button.day:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }
@@ -97,15 +119,26 @@ switch:checked > slider { background: var(--bx-ink); }
 switch > image { color: transparent; -gtk-icon-size: 1px; }
 switch:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -8px; }
 
-.card.timer { padding: 21px 13px 13px; margin: 13px 0 0; }
-.timer .note { font-weight: 600; }
+.running { margin: 0 0 13px; }
 
-.hands { margin: 21px 0; }
-.hands button { margin: 0; min-width: 144px; padding: 5px 13px; border-width: 0; border-radius: 8px; }
-.narrow .hands button { min-width: 89px; }
-.lap-row { min-height: 34px; margin: 0 0 5px; padding: 0 13px; border-radius: 8px; }
-.lap-row.odd { background: var(--bx-card); }
+.lap-row { min-height: 34px; padding: 0; border-top: 1px solid var(--bx-rim); }
 .pace { color: var(--bx-accent); font-weight: 600; }
+
+/* Round buttons. */
+button.ball, button.ball.plain, button.ball.main {
+  min-width: 34px; min-height: 34px; margin: 0; padding: 5px; border: none; border-radius: 50%;
+  background: var(--bx-raised); background-clip: border-box; box-shadow: inset 0 0 0 1px var(--bx-edge);
+  color: var(--bx-text); font-weight: 500;
+}
+button.ball:hover { box-shadow: inset 0 0 0 2px var(--bx-edge); }
+button.ball.main { background: var(--bx-accent); box-shadow: none; color: var(--bx-ink); font-weight: 600; }
+button.ball.main:hover { box-shadow: inset 0 0 0 3px var(--bx-ink); }
+button.ball:disabled { background: none; box-shadow: inset 0 0 0 1px var(--bx-rim); color: var(--bx-quiet); }
+button.ball:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 2px; }
+.deck button.ball, .ring button.ball { min-width: 55px; min-height: 55px; padding: 0; }
+.deck button.ball.large-ball { min-width: 89px; min-height: 89px; font-size: 18px; }
+.deck { margin: 0 0 13px; }
+.narrow .deck { margin: 13px 0; }
 
 popover.lines checkbutton { min-height: 34px; padding: 5px 13px; border-radius: 8px; }
 popover.lines checkbutton:hover { background: var(--bx-raised); }

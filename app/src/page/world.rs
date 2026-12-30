@@ -89,7 +89,7 @@ impl World {
     #[must_use]
     pub fn new(link: Link) -> Rc<Self> {
         let say = |text: &str| link.session.say(text);
-        let head = Head::new(&say("World"), &say("Type a city"));
+        let head = Head::new(&say("World"), &say("Type a city"), "");
         let offers = gtk::Box::new(Orientation::Vertical, 0);
         let popover = gtk::Popover::builder()
             .child(&offers)

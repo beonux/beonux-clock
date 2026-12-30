@@ -11,12 +11,15 @@
 #![warn(missing_docs)]
 
 pub mod card;
+pub mod deck;
 pub mod frame;
 pub mod glyph;
+pub mod maker;
 pub mod page;
 pub mod parts;
 pub mod program;
 pub mod say;
 pub mod session;
 pub mod sound;
+pub mod wheel;
 pub mod window;

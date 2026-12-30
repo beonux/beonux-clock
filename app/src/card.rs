@@ -65,14 +65,14 @@ pub fn calls(link: &Link, rings: Vec<Ring>) -> Vec<Call> {
             id,
             time: clock(i64::from(alarm.minute) * 60),
             name: alarm.name.clone(),
-            sound: Some(alarm.sound.clone()).filter(|_| !is_late),
+            sound: (!is_late).then(|| alarm.sound.clone()),
             is_timer: false,
         }),
         Ring::Timer(id) => book.timer(id).map(|timer| Call {
             id,
             time: "00:00".into(),
             name: timer.name.clone(),
-            sound: Some("chimes".into()),
+            sound: Some(timer.sound.clone()),
             is_timer: true,
         }),
     };

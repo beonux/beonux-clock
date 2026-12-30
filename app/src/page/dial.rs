@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! The ring around the time that a timer has left.
+//! The ring around the button of a timer. It shows how much of the time is left.
 
 use std::cell::Cell;
 use std::f64::consts::{FRAC_PI_2, TAU};
@@ -13,9 +13,9 @@ use gtk::prelude::*;
 use crate::parts::{ink, theme};
 
 /// The middle of the line is so far from the middle of the ring.
-const RADIUS: f64 = 89.0;
+const RADIUS: f64 = 34.0;
 /// How thick the line is.
-const LINE: f64 = 8.0;
+const LINE: f64 = 5.0;
 
 /// The ring.
 #[derive(Clone, Debug)]
@@ -25,16 +25,10 @@ pub struct Dial {
     part: Rc<Cell<f64>>,
 }
 
-impl Default for Dial {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl Dial {
     /// A whole one.
     #[must_use]
-    pub fn new() -> Self {
+    pub fn whole() -> Self {
         let part = Rc::new(Cell::new(1.0));
         let size = (2.0 * RADIUS + LINE) as i32;
         let all = gtk::DrawingArea::builder()

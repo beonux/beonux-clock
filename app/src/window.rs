@@ -181,8 +181,8 @@ impl Window {
         let pages = [
             &own.world.all,
             &own.alarms.all,
-            &own.timers.all,
             &own.watch.all,
+            &own.timers.all,
         ];
         for (page, (name, ..)) in pages.into_iter().zip(WAYS) {
             own.frame.pages.add_named(page, Some(name));
@@ -250,17 +250,21 @@ impl Window {
         match (self.frame.page().as_str(), key) {
             ("stopwatch", Key::space) => self.watch.toggle(),
             ("stopwatch", Key::l | Key::L) => self.watch.mark(),
+            ("alarms", Key::Escape) => return self.alarms.leave(),
             _ => return self.type_on(key),
         }
         true
     }
 
-    /// The field of the page that is open.
+    /// The field of the page that is open, if it can be seen.
     fn field(&self) -> Option<&gtk::Entry> {
-        let page = self.frame.page();
-        let heads = [&self.world.head, &self.alarms.head, &self.timers.head];
-        let at = WAYS.iter().position(|way| way.0 == page)?;
-        heads.get(at).map(|head| &head.field)
+        let field = match self.frame.page().as_str() {
+            "world" => &self.world.head.field,
+            "alarms" => &self.alarms.head.field,
+            "timers" => &self.timers.head.field,
+            _ => return None,
+        };
+        Some(field).filter(|field| WidgetExt::is_visible(*field))
     }
 
     /// Whoever begins to type needs no click into the field first. It does not take the keys by
@@ -284,15 +288,14 @@ impl Window {
         }
     }
 
-    /// Open a page at its field, so that a person can type at once.
+    /// Open a page at its wheels.
     pub fn begin(&self, page: &str) {
         self.go(page);
-        let field = if page == "alarms" {
-            &self.alarms.head.field
+        if page == "alarms" {
+            self.alarms.begin(None);
         } else {
-            &self.timers.head.field
-        };
-        field.grab_focus();
+            self.timers.maker.wheels[1].grab_focus();
+        }
     }
 
     /// Hear when the window gets another width.
@@ -312,9 +315,16 @@ impl Window {
     fn turn(&self, is_narrow: bool) {
         self.frame.turn(is_narrow);
         self.world.turn(is_narrow);
-        self.timers.turn(is_narrow);
-        for head in [&self.world.head, &self.alarms.head, &self.timers.head] {
-            head.turn(is_narrow);
+        for deck in [
+            &self.watch.deck,
+            &self.alarms.maker.deck,
+            &self.timers.maker.deck,
+        ] {
+            deck.turn(is_narrow);
+        }
+        self.world.head.turn(is_narrow, true);
+        for head in [&self.alarms.head, &self.timers.head] {
+            head.turn(is_narrow, false);
         }
         if is_narrow {
             self.window.add_css_class("narrow");

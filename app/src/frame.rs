@@ -18,8 +18,8 @@ use crate::parts::line;
 pub const WAYS: [(&str, &str, Glyph); 4] = [
     ("world", "World", Glyph::Globe),
     ("alarms", "Alarms", Glyph::Alarm),
-    ("timers", "Timers", Glyph::Hourglass),
     ("stopwatch", "Stopwatch", Glyph::Watch),
+    ("timers", "Timers", Glyph::Hourglass),
 ];
 /// Below this width the ways go to the lower edge, near the thumb.
 pub const NARROW: i32 = 620;

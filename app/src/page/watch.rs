@@ -11,6 +11,7 @@ use gtk::prelude::*;
 use gtk::Orientation;
 
 use super::Link;
+use crate::deck::Deck;
 use crate::parts::{button, clear, line, page, Head};
 
 /// The page.
@@ -18,6 +19,8 @@ use crate::parts::{button, clear, line, page, Head};
 pub struct Stopwatch {
     /// All of it.
     pub all: gtk::Box,
+    /// The round buttons, with the time between them.
+    pub deck: Deck,
     link: Link,
     time: gtk::Label,
     /// A lap while it runs, and back to zero while it stands.
@@ -51,33 +54,26 @@ impl Stopwatch {
     #[must_use]
     pub fn new(link: Link) -> Rc<Self> {
         let session = Rc::clone(&link.session);
-        let head = Head::new(&session.say("Stopwatch"), "");
+        let head = Head::new(&session.say("Stopwatch"), "", "");
         let time = line("large even");
         time.set_halign(gtk::Align::Center);
         time.set_ellipsize(gtk::pango::EllipsizeMode::None);
-        let (lap, start) = (button("", "plain"), button("", "main"));
-        let hands = gtk::Box::builder()
-            .spacing(13)
-            .halign(gtk::Align::Center)
-            .homogeneous(true)
-            .css_classes(["hands"])
-            .build();
-        hands.append(&lap);
-        hands.append(&start);
+        let ball = |class: &str| {
+            let ball = button("", class);
+            ball.add_css_class("ball");
+            ball.add_css_class("large-ball");
+            ball
+        };
+        let (lap, start) = (ball("plain"), ball("main"));
+        let deck = Deck::new(lap.clone(), &time, start.clone());
         let (below, rows) = (
             gtk::Box::new(Orientation::Vertical, 0),
             gtk::Box::new(Orientation::Vertical, 0),
         );
         let now = row();
-        now.0.add_css_class("odd");
-        for part in [
-            time.upcast_ref::<gtk::Widget>(),
-            hands.upcast_ref(),
-            now.0.upcast_ref(),
-            rows.upcast_ref(),
-        ] {
-            below.append(part);
-        }
+        below.append(&deck.all);
+        below.append(&now.0);
+        below.append(&rows);
         let own = link.clone();
         start.connect_clicked(move |_| own.change(|book, now| book.watch.toggle(now)));
         let own = link.clone();
@@ -92,6 +88,7 @@ impl Stopwatch {
         });
         Rc::new(Self {
             all: page(&head, &below),
+            deck,
             link,
             time,
             lap,
@@ -177,9 +174,6 @@ impl Stopwatch {
                 Pace::Between => "",
             };
             self.fill(&parts, at + 1, pace, (length, mark));
-            if (watch.marks.len() - at).is_multiple_of(2) {
-                all.add_css_class("odd");
-            }
             self.rows.append(&all);
         }
     }

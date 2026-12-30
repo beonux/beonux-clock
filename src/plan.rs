@@ -65,7 +65,7 @@ pub fn run(command: &[String]) -> Result<bool> {
 pub fn plan(
     places: &Places,
     now: i64,
-    mut run: impl FnMut(&[String]) -> Result<bool>,
+    run: &mut dyn FnMut(&[String]) -> Result<bool>,
 ) -> Result<()> {
     let next = places.book()?.next(now, &places.home_zone());
     let mut is_kept = true;
@@ -110,19 +110,22 @@ mod tests {
     fn a_plan_that_nobody_keeps_is_told() {
         let folder = Folder::new("unplanned");
         let places = folder.places();
-        let fails = |_: &[String]| Ok(false);
+        let mut fails = |_: &[String]| Ok(false);
         // There was no old timer to take away: nothing is wrong.
-        plan(&places, NOW, fails).unwrap();
+        plan(&places, NOW, &mut fails).unwrap();
         let mut book = places.book().unwrap();
         book.add_timer(300, "Tea", NOW).unwrap();
         places.keep(&book).unwrap();
-        let error = plan(&places, NOW, fails).unwrap_err();
+        let error = plan(&places, NOW, &mut fails).unwrap_err();
         assert_eq!(error.to_string(), "systemd did not keep the next ring");
-        plan(&places, NOW, |_| Err(std::io::ErrorKind::NotFound.into())).unwrap_err();
+        plan(&places, NOW, &mut |_| {
+            Err(std::io::ErrorKind::NotFound.into())
+        })
+        .unwrap_err();
         std::fs::write(&places.book, "").unwrap();
         std::fs::remove_file(&places.book).unwrap();
         std::fs::create_dir(&places.book).unwrap();
-        plan(&places, NOW, fails).unwrap_err();
+        plan(&places, NOW, &mut fails).unwrap_err();
     }
 
     #[test]

@@ -32,7 +32,7 @@ fn drawn(book: &mut Book, now: i64) {
     }
 }
 
-const PAGES: [&str; 4] = ["world", "alarms", "timers", "stopwatch"];
+const PAGES: [&str; 4] = ["world", "alarms", "stopwatch", "timers"];
 
 pub fn tour() {
     let locale = std::env::var("LOCALE").unwrap_or_else(|_| "en_GB.UTF-8".into());
@@ -40,9 +40,6 @@ pub fn tour() {
     let window = stage.usual("world");
     for page in PAGES {
         window.go(page);
-        if page == "alarms" {
-            press(&window.alarms.all, "Market");
-        }
         assert!(texts(&window.frame.pages).len() > 5);
         assert_eq!(
             (window.window.width(), window.window.height()),
@@ -51,6 +48,9 @@ pub fn tour() {
         );
         shoot(&window.window, page);
     }
+    window.go("alarms");
+    press(&window.alarms.all, "Change");
+    shoot(&window.window, "alarms-change");
     // At noon on Friday the alarm of the morning is over, and the timers are too.
     stage.pass(22 * 3600 + 48 * 60);
     let card = stage.card();
@@ -97,13 +97,14 @@ pub fn narrow() {
         assert!(window.frame.ways[1][0].is_mapped() && !window.frame.ways[0][0].is_mapped());
         for page in PAGES {
             window.go(page);
-            if page == "alarms" {
-                press(&window.alarms.all, "Market");
-            }
             super::stage::for_a_while(std::time::Duration::from_millis(100));
             assert_that_all_fits(&window.window, page);
             shoot(&window.window, &format!("narrow-{}-{page}", &locale[..2]));
         }
+        window.begin("alarms");
+        super::stage::for_a_while(std::time::Duration::from_millis(100));
+        assert_that_all_fits(&window.window, "wheels");
+        shoot(&window.window, &format!("narrow-{}-wheels", &locale[..2]));
         window.window.set_default_size(900, 631);
         until("it is wide", || window.frame.ways[0][0].is_mapped());
         for page in PAGES {
@@ -114,6 +115,25 @@ pub fn narrow() {
     }
 }
 
+/// A person without a running timer finds the wheels first, and the recent timers below them.
+pub fn recent() {
+    let stage = Stage::with("recent", "en_GB.UTF-8", |book, now| {
+        for (seconds, name) in [(120, ""), (900, "Bread"), (300, "Tea")] {
+            let id = book.add_timer(seconds, name, now).unwrap();
+            book.remove(id);
+        }
+    });
+    let window = stage.open("timers", (390, 844));
+    until("it is narrow", || window.window.has_css_class("narrow"));
+    let shown = texts(&window.timers.all);
+    let at = |text: &str| shown.iter().position(|one| one == text).expect(text);
+    assert!(at("hours") < at("Recent") && at("Recent") < at("Tea, 5 min"));
+    assert!(at("Tea, 5 min") < at("Bread, 15 min") && at("Bread, 15 min") < at("2 min"));
+    super::stage::for_a_while(std::time::Duration::from_millis(100));
+    assert_that_all_fits(&window.window, "recent");
+    shoot(&window.window, "narrow-recent");
+}
+
 /// Everything that takes a press, and is 44 wide and high.
 fn assert_for_a_finger(root: &impl IsA<gtk::Widget>, place: &str) -> usize {
     let mut count = 0;
@@ -121,7 +141,8 @@ fn assert_for_a_finger(root: &impl IsA<gtk::Widget>, place: &str) -> usize {
         let is_pressed = widget.is::<gtk::Button>()
             || widget.is::<gtk::Switch>()
             || widget.is::<gtk::Entry>()
-            || widget.is::<gtk::CheckButton>();
+            || widget.is::<gtk::CheckButton>()
+            || widget.is::<beonux_clock_app::wheel::Wheel>();
         if is_pressed {
             let size = widget.compute_bounds(&widget).unwrap();
             let is_enough = size.width() >= 44.0 && size.height() >= 44.0;
@@ -142,16 +163,20 @@ pub fn finger() {
         let mut count = 0;
         for page in PAGES {
             window.go(page);
-            if page == "alarms" && size.0 == 770 {
-                press(&window.alarms.all, "Market");
+            if page == "alarms" {
+                super::stage::for_a_while(std::time::Duration::from_millis(50));
+                count += assert_for_a_finger(&window.window, page);
+                press(&window.alarms.all, "Get up, Monday to Friday");
             }
             super::stage::for_a_while(std::time::Duration::from_millis(50));
             count += assert_for_a_finger(&window.window, page);
         }
+        assert!(window.alarms.leave());
         assert!(count > 45, "{count}");
     }
     let window = stage.usual("alarms");
-    let openers = super::stage::all::<gtk::MenuButton>(&window.alarms.all, "Sound");
+    press(&window.alarms.all, "Change");
+    let openers = super::stage::all::<gtk::MenuButton>(&window.alarms.all, "Bell");
     openers[0].popup();
     let list = openers[0].popover().unwrap();
     until("the list", || list.is_mapped() && list.width() > 0);
