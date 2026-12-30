@@ -45,11 +45,7 @@ impl Places {
         // Without a folder of the session nobody can listen, and everything else works.
         let session = folder("XDG_RUNTIME_DIR").unwrap_or_else(|| state.clone());
         let zones = folder("TZDIR").unwrap_or_else(|| "/usr/share/zoneinfo".into());
-        let named = value("TZ").and_then(|name| name.into_string().ok());
-        let named = named.map(|name| name.trim_start_matches(':').to_owned());
-        let home = named
-            .filter(|name| is_zone(name))
-            .map(|name| zones.join(name));
+        let home = value("TZ").and_then(|name| named(&zones, name));
         Self {
             home: home.unwrap_or_else(|| "/etc/localtime".into()),
             zones,
@@ -119,7 +115,11 @@ impl Places {
         let new = self.book.with_extension("new");
         // Nobody else on the computer needs to know when a person gets up.
         let mut only_mine = fs::OpenOptions::new();
-        only_mine.write(true).create(true).truncate(true).mode(0o600);
+        only_mine
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o600);
         let mut file = only_mine.open(&new)?;
         file.write_all(book.text().as_bytes())?;
         file.sync_all()?;
@@ -149,6 +149,13 @@ impl Places {
             }
         }
     }
+}
+
+/// The file of the zone that `TZ` names, such as `:Europe/London`.
+fn named(zones: &Path, name: OsString) -> Option<PathBuf> {
+    let name = name.into_string().ok()?;
+    let name = name.trim_start_matches(':');
+    is_zone(name).then(|| zones.join(name))
 }
 
 fn read(path: &Path) -> Result<Vec<u8>> {

@@ -60,29 +60,37 @@ fn moment(line: &mut &str) -> Option<i64> {
     number(line).filter(|moment: &i64| moment.unsigned_abs() < 1 << 55)
 }
 
+fn on_or_off(line: &mut &str) -> Option<bool> {
+    match word(line)? {
+        "on" => Some(true),
+        "off" => Some(false),
+        _ => None,
+    }
+}
+
+/// When an alarm rings again, or `-` when it does not.
+fn again(line: &mut &str) -> Option<Option<i64>> {
+    match word(line)? {
+        "-" => Some(None),
+        text => moment(&mut &*text).map(Some),
+    }
+}
+
+/// The sound of an alarm. It is one word, as the name begins after it.
+fn sound(line: &mut &str) -> Option<String> {
+    let sound = tidy(word(line)?, 20).replace(' ', "-");
+    (!sound.is_empty()).then_some(sound)
+}
+
 fn alarm(line: &mut &str) -> Option<Alarm> {
-    let id = number(line)?;
-    let minute = number(line).filter(|&minute: &u16| minute < 1440)?;
-    let days = Days::from_bits(number(line)?);
-    let on = match word(line)? {
-        "on" => true,
-        "off" => false,
-        _ => return None,
-    };
-    let again = match word(line)? {
-        "-" => None,
-        text => Some(moment(&mut &*text)?),
-    };
-    // One word, as the name begins after it.
-    let sound = Some(tidy(word(line)?, 20).replace(' ', "-")).filter(|sound| !sound.is_empty())?;
     Some(Alarm {
-        id,
-        minute,
-        days,
-        on,
+        id: number(line)?,
+        minute: number(line).filter(|&minute: &u16| minute < 1440)?,
+        days: Days::from_bits(number(line)?),
+        on: on_or_off(line)?,
+        again: again(line)?,
+        sound: sound(line)?,
         name: tidy(line, NAME),
-        sound,
-        again,
     })
 }
 
@@ -114,33 +122,55 @@ impl Book {
         book
     }
 
-    /// Take one line in. Nothing comes back when it was left out.
+    /// Take one line in. Nothing comes back when it was not understood.
     fn take(&mut self, mut line: &str) -> Option<()> {
         let line = &mut line;
         match word(line)? {
-            "alarm" if self.alarms.len() < MOST => {
-                let alarm =
-                    alarm(line).filter(|new| self.alarms.iter().all(|old| old.id != new.id))?;
-                self.alarms.push(alarm);
+            "alarm" => self.take_alarm(line),
+            "timer" => self.take_timer(line),
+            "city" => {
+                self.add_city(line);
+                Some(())
             }
-            "timer" if self.timers.len() < MOST => {
-                let timer =
-                    timer(line).filter(|new| self.timers.iter().all(|old| old.id != new.id))?;
-                self.timers.push(timer);
-            }
-            "city" => self.add_city(line),
-            "seen" => self.seen = moment(line)?,
-            "watch" => {
-                self.watch.before = moment(line)?.max(0);
-                self.watch.since = moment(line);
-            }
-            "round" if self.watch.marks.len() < watch::MOST => {
-                let last = self.watch.marks.last().copied().unwrap_or(0);
-                self.watch
-                    .marks
-                    .push(moment(line).filter(|&mark| mark >= last)?);
-            }
-            _ => return None,
+            "seen" => self.take_seen(line),
+            "watch" => self.take_watch(line),
+            "round" => self.take_round(line),
+            _ => None,
+        }
+    }
+
+    fn take_alarm(&mut self, line: &mut &str) -> Option<()> {
+        let new = alarm(line)?;
+        if self.alarms.len() < MOST && self.alarms.iter().all(|old| old.id != new.id) {
+            self.alarms.push(new);
+        }
+        Some(())
+    }
+
+    fn take_timer(&mut self, line: &mut &str) -> Option<()> {
+        let new = timer(line)?;
+        if self.timers.len() < MOST && self.timers.iter().all(|old| old.id != new.id) {
+            self.timers.push(new);
+        }
+        Some(())
+    }
+
+    fn take_seen(&mut self, line: &mut &str) -> Option<()> {
+        self.seen = moment(line)?;
+        Some(())
+    }
+
+    fn take_watch(&mut self, line: &mut &str) -> Option<()> {
+        self.watch.before = moment(line)?.max(0);
+        self.watch.since = moment(line);
+        Some(())
+    }
+
+    fn take_round(&mut self, line: &mut &str) -> Option<()> {
+        let mark = moment(line)?;
+        let marks = &mut self.watch.marks;
+        if marks.len() < watch::MOST && mark >= marks.last().copied().unwrap_or(0) {
+            marks.push(mark);
         }
         Some(())
     }

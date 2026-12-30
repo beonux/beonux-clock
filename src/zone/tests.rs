@@ -84,31 +84,32 @@ fn a_wrong_rule_gives_no_zone() {
 
 /// A file with these changes, in the form with short or long numbers.
 fn file(long: bool, changes: &[(i64, u8)], kinds: &[i32], end: &str) -> Vec<u8> {
-    let part = |version: u8, width: usize, changes: &[(i64, u8)]| {
-        let mut bytes = b"TZif".to_vec();
-        bytes.push(version);
-        bytes.extend([0; 15]);
-        for count in [1, 1, 1, changes.len(), kinds.len(), 4] {
-            bytes.extend((count as u32).to_be_bytes());
-        }
-        for change in changes {
-            bytes.extend(&change.0.to_be_bytes()[8 - width..]);
-        }
-        bytes.extend(changes.iter().map(|change| change.1));
-        for kind in kinds {
-            bytes.extend(kind.to_be_bytes());
-            bytes.extend([u8::from(*kind == 3600), 0]);
-        }
-        bytes.extend(b"GMT\0");
-        bytes.extend(vec![0; width + 4 + 2]);
-        bytes
-    };
     if !long {
-        return part(0, 4, changes);
+        return part(0, 4, changes, kinds);
     }
-    let mut bytes = part(b'2', 4, &[]);
-    bytes.extend(part(b'2', 8, changes));
+    let mut bytes = part(b'2', 4, &[], kinds);
+    bytes.extend(part(b'2', 8, changes, kinds));
     bytes.extend(end.as_bytes());
+    bytes
+}
+
+/// One part of such a file, with moments of `width` bytes.
+fn part(version: u8, width: usize, changes: &[(i64, u8)], kinds: &[i32]) -> Vec<u8> {
+    let mut bytes = b"TZif".to_vec();
+    bytes.push(version);
+    bytes.extend([0; 15]);
+    for count in [1, 1, 1, changes.len(), kinds.len(), 4] {
+        bytes.extend((count as u32).to_be_bytes());
+    }
+    let moments = changes.iter().map(|change| change.0.to_be_bytes());
+    bytes.extend(moments.flat_map(|moment| moment.into_iter().skip(8 - width)));
+    bytes.extend(changes.iter().map(|change| change.1));
+    for kind in kinds {
+        bytes.extend(kind.to_be_bytes());
+        bytes.extend([u8::from(*kind == 3600), 0]);
+    }
+    bytes.extend(b"GMT\0");
+    bytes.extend(vec![0; width + 4 + 2]);
     bytes
 }
 

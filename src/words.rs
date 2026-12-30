@@ -56,23 +56,37 @@ pub fn tidy(text: &str, most: usize) -> String {
 /// ```
 pub fn time(text: &str) -> Option<(u16, String)> {
     let (first, digits, rest) = number(text.trim())?;
-    let (mut hour, mut minute, mut rest) = (first, 0, rest);
-    if digits > 2 {
-        (hour, minute) = (first / 100, first % 100); // 730 and 1930
-    } else if let Some(after) = rest.strip_prefix([':', '.', 'h', 'H']) {
-        match number(after) {
-            Some((minutes, 2, after)) => (minute, rest) = (minutes, after),
-            None if !rest.starts_with([':', '.']) => rest = after, // 7h
-            _ => return None,
-        }
-    }
-    let (half, after) = word(rest);
-    if let ("am" | "pm", 1..=12) = (half.as_str(), hour) {
-        hour = hour % 12 + if half == "pm" { 12 } else { 0 };
-        rest = after;
-    }
+    let (hour, minute, rest) = if digits > 2 {
+        (first / 100, first % 100, rest) // 730 and 1930
+    } else {
+        let (minute, rest) = minutes(rest)?;
+        (first, minute, rest)
+    };
+    let (hour, rest) = half_day(hour, rest);
     let name = name(rest)?;
     (hour < 24 && minute < 60).then_some(((hour * 60 + minute) as u16, name))
+}
+
+/// The minutes after an hour, as in `:30`, `.30`, `h30`, `h` or nothing.
+fn minutes(rest: &str) -> Option<(u32, &str)> {
+    let Some(after) = rest.strip_prefix([':', '.', 'h', 'H']) else {
+        return Some((0, rest));
+    };
+    match number(after) {
+        Some((minutes, 2, after)) => Some((minutes, after)),
+        None if !rest.starts_with([':', '.']) => Some((0, after)), // 7h
+        _ => None,
+    }
+}
+
+/// The hour of the day, when `am` or `pm` follows.
+fn half_day(hour: u32, rest: &str) -> (u32, &str) {
+    let (half, after) = word(rest);
+    match (half.as_str(), hour) {
+        ("am", 1..=12) => (hour % 12, after),
+        ("pm", 1..=12) => (hour % 12 + 12, after),
+        _ => (hour, rest),
+    }
 }
 
 /// How many seconds a word stands for.
@@ -109,21 +123,27 @@ pub fn length(text: &str) -> Option<(u32, String)> {
     (1..=LONGEST).contains(&sum).then_some((sum, name))
 }
 
+/// The unit of a number without one: "5 tea" are five minutes, and so are the
+/// last two digits of "1h30".
+fn smaller(before: u32) -> u32 {
+    before.min(3600) / 60
+}
+
 /// Add up "1 h 30 min 5 s", from the first number on. A smaller unit follows a larger one.
 fn parts(first: u32, rest: &str) -> (u32, &str) {
     let (mut sum, mut count, mut before, mut rest) = (0, first, u32::MAX, rest);
     loop {
         let (word, after) = word(rest);
         let Some(unit) = unit(&word).filter(|&unit| unit < before) else {
-            // "5 tea" are five minutes, and so are the last two digits of "1h30".
-            let small = if before == u32::MAX { 60 } else { before / 60 };
-            return (sum + count * small, rest);
+            return (sum + count * smaller(before), rest);
         };
         (sum, before, rest) = (sum + count * unit, unit, after);
-        match number(after.trim_start()) {
-            Some((next, _, after)) if unit > 1 => (count, rest) = (next, after),
-            _ => return (sum, rest),
-        }
+        // Nothing is smaller than a second, so a number after one is a name.
+        let next = number(after.trim_start()).filter(|_| unit > 1);
+        let Some(next) = next else {
+            return (sum, rest);
+        };
+        (count, rest) = (next.0, next.2);
     }
 }
 

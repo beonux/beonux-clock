@@ -46,6 +46,11 @@ pub fn run(words: &[String], out: &mut dyn Write) -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    ended(done)
+}
+
+/// How the program ends.
+fn ended(done: std::io::Result<()>) -> ExitCode {
     match done {
         Ok(()) => ExitCode::SUCCESS,
         // Whoever read the lines has had enough of them.

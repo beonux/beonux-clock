@@ -88,22 +88,31 @@ pub fn read(table: &str) -> Vec<City> {
     lines.filter_map(city).collect()
 }
 
+/// Letters with an accent, and the letter that people type for them.
+const ACCENTS: [(&str, char); 7] = [
+    ("àáâãäå", 'a'),
+    ("ç", 'c'),
+    ("èéêë", 'e'),
+    ("ìíîï", 'i'),
+    ("ñ", 'n'),
+    ("òóôõö", 'o'),
+    ("ùúûü", 'u'),
+];
+
+/// The letter without its accent, and a space for a sign that is no letter.
+fn bare(letter: char) -> char {
+    let same = ACCENTS.iter().find(|accents| accents.0.contains(letter));
+    let other = if letter.is_alphanumeric() {
+        letter
+    } else {
+        ' '
+    };
+    same.map_or(other, |accents| accents.1)
+}
+
 /// A text without what makes two spellings of one name different.
 fn plain(text: &str) -> String {
-    let letters = text
-        .chars()
-        .flat_map(char::to_lowercase)
-        .map(|letter| match letter {
-            'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' => 'a',
-            'ç' => 'c',
-            'è' | 'é' | 'ê' | 'ë' => 'e',
-            'ì' | 'í' | 'î' | 'ï' => 'i',
-            'ñ' => 'n',
-            'ò' | 'ó' | 'ô' | 'õ' | 'ö' => 'o',
-            'ù' | 'ú' | 'û' | 'ü' => 'u',
-            letter if letter.is_alphanumeric() => letter,
-            _ => ' ',
-        });
+    let letters = text.chars().flat_map(char::to_lowercase).map(bare);
     letters
         .collect::<String>()
         .split_whitespace()

@@ -87,9 +87,14 @@ impl<'a> Rest<'a> {
         if self.has('J') {
             return self.number(365).filter(|&day| day > 0).map(Yearly::Fixed);
         }
-        if !self.has('M') {
-            return self.number(365).map(Yearly::Counted);
+        if self.has('M') {
+            return self.week();
         }
+        self.number(365).map(Yearly::Counted)
+    }
+
+    /// Month, week and day of the week, such as `3.5.0`.
+    fn week(&mut self) -> Option<Yearly> {
         let month = self.number(12).filter(|&month| month > 0)?;
         let week = self.has('.').then(|| self.number(5))??;
         let of_week = self.has('.').then(|| self.number(6))??;

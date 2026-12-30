@@ -102,7 +102,7 @@ mod tests {
     }
 
     #[test]
-    fn the_sun_rises_when_it_should() {
+    fn the_sun_rises_and_sets_at_the_published_minutes() {
         // On the equator at 0 degrees, at the equinox, a day of a little more than twelve hours.
         let (rise, set) = minutes((0.0, 0.0), (2026, 3, 20)).unwrap();
         assert!(

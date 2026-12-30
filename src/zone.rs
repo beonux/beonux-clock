@@ -21,6 +21,15 @@ pub struct Shown {
     pub summer: bool,
 }
 
+impl Shown {
+    /// Read the six bytes of one kind. No clock is more than two days ahead or behind.
+    fn read(kind: &[u8]) -> Option<Self> {
+        let offset = number(&kind[..4]);
+        let summer = kind[4] != 0;
+        (offset.abs() <= 2 * day::SECONDS).then_some(Self { offset, summer })
+    }
+}
+
 /// A time zone.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Zone {
@@ -54,22 +63,21 @@ fn number(bytes: &[u8]) -> i64 {
 
 impl Head {
     fn read(bytes: &[u8], width: usize) -> Option<Self> {
-        let head = bytes.get(..HEAD)?;
+        let is_zone = |head: &&[u8]| head.starts_with(b"TZif");
+        let head = bytes.get(..HEAD).filter(is_zone)?;
         let count = |place: usize| {
             let at = 20 + 4 * place;
             usize::try_from(number(&head[at..at + 4]))
                 .ok()
                 .filter(|&count| count <= MOST)
         };
-        if !head.starts_with(b"TZif") {
-            return None;
-        }
-        let (marks, more_marks, leaps) = (count(0)?, count(1)?, count(2)?);
+        let counts = (0..6).map(count).collect::<Option<Vec<_>>>()?;
         Some(Self {
             later: head[4] >= b'2',
-            moments: count(3)?,
-            kinds: count(4)?,
-            after: count(5)? + leaps * (width + 4) + marks + more_marks,
+            moments: counts[3],
+            kinds: counts[4],
+            // Two marks for each kind, leap seconds, and the names.
+            after: counts[0] + counts[1] + counts[2] * (width + 4) + counts[5],
         })
     }
 
@@ -108,31 +116,27 @@ impl Zone {
         let part = file.get(short.bytes(4)..)?;
         let head = Head::read(part, 8)?;
         let mut zone = Self::part(part, &head, 8)?;
-        let end = std::str::from_utf8(part.get(head.bytes(8)..).unwrap_or_default()).ok()?;
-        zone.rule = match end.trim_matches('\n') {
-            "" => None,
-            text => Some(Rule::read(text)?),
-        };
+        let end = part.get(head.bytes(8)..).unwrap_or_default();
+        zone.rule = Self::last_rule(end)?;
         Some(zone)
+    }
+
+    /// The rule at the end of a file, if there is one.
+    fn last_rule(end: &[u8]) -> Option<Option<Rule>> {
+        match std::str::from_utf8(end).ok()?.trim_matches('\n') {
+            "" => Some(None),
+            text => Rule::read(text).map(Some),
+        }
     }
 
     fn part(part: &[u8], head: &Head, width: usize) -> Option<Self> {
         let part = part.get(HEAD..head.bytes(width))?;
         let (moments, rest) = part.split_at(head.moments * width);
         let (which, rest) = rest.split_at(head.moments);
-        let kinds: Vec<Shown> = rest[..head.kinds * 6]
+        let kinds = rest[..head.kinds * 6]
             .chunks(6)
-            .map(|kind| Shown {
-                offset: number(&kind[..4]),
-                summer: kind[4] != 0,
-            })
-            .collect();
-        if kinds
-            .iter()
-            .any(|kind| kind.offset.abs() > 2 * day::SECONDS)
-        {
-            return None;
-        }
+            .map(Shown::read)
+            .collect::<Option<Vec<_>>>()?;
         let changes = moments
             .chunks(width)
             .zip(which)
@@ -196,19 +200,21 @@ impl Zone {
             }
             from = to;
         }
-        if !is_changed(&to) {
-            return None;
-        }
-        while to - from > 1 {
-            let middle = from + (to - from) / 2;
-            if is_changed(&middle) {
-                to = middle;
-            } else {
-                from = middle;
-            }
-        }
-        Some(to)
+        is_changed(&to).then(|| first_after(from, to, is_changed))
     }
+}
+
+/// The first moment after `from` at which `is_changed`, when it is so at `to`.
+fn first_after(mut from: i64, mut to: i64, is_changed: impl Fn(&i64) -> bool) -> i64 {
+    while to - from > 1 {
+        let middle = from + (to - from) / 2;
+        if is_changed(&middle) {
+            to = middle;
+        } else {
+            from = middle;
+        }
+    }
+    to
 }
 
 #[cfg(test)]
