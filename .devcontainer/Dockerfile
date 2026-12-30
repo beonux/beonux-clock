@@ -4,7 +4,9 @@ FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5
 # Rust comes with rustup, in the version that rust-toolchain.toml names.
 RUN apt-get update -qq \
     && apt-get install -y --no-install-recommends \
-        build-essential ca-certificates git make pkg-config python3 rustup
+        build-essential ca-certificates git make pkg-config python3 rustup \
+        libgtk-4-dev \
+        xvfb
 USER ubuntu
 ENV PATH=/home/ubuntu/.cargo/bin:$PATH
 RUN rustup toolchain install stable --profile minimal --component rustfmt,clippy,llvm-tools \
