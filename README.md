@@ -112,17 +112,17 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | [beonux-preview](https://github.com/beonux/beonux-preview) | Pictures and PDF files. In preparation. | Apps |
 | [beonux-video](https://github.com/beonux/beonux-video) | Video Player. In preparation. | Apps |
 | [beonux-music](https://github.com/beonux/beonux-music) | Audio Player. In preparation. | Apps |
-| [beonux-clock](https://github.com/beonux/beonux-clock) | World times, alarms, timers and a stopwatch. In preparation. | Apps |
-| [beonux-calculator](https://github.com/beonux/beonux-calculator) | The calculator. In preparation. | Apps |
-| [beonux-calendar](https://github.com/beonux/beonux-calendar) | The calendar. In preparation. | Apps |
-| [beonux-terminal](https://github.com/beonux/beonux-terminal) | The terminal. In preparation. | Apps |
+| [beonux-terminal](https://github.com/beonux/beonux-terminal) | Terminal, for people who type commands. In preparation. | Apps |
+| [beonux-calculator](https://github.com/beonux/beonux-calculator) | Calculator, with exact fractions, units and a list of sums. In preparation. | Apps |
+| [beonux-calendar](https://github.com/beonux/beonux-calendar) | Calendar, kept in one file on the computer. In preparation. | Apps |
+| [beonux-clock](https://github.com/beonux/beonux-clock) | Clock: world times, alarms, a stopwatch and timers. In preparation. | Apps |
 | [beonux-qr](https://github.com/beonux/beonux-qr) | QR codes, as a Rust library. | System |
 | [beonux-passkey](https://github.com/beonux/beonux-passkey) | Passkeys kept on the computer. In preparation. | System |
 | [beonux-decisions](https://github.com/beonux/beonux-decisions) | The rules for updates and for going back, with their proofs. | System |
 | [beonux-upgrade](https://github.com/beonux/beonux-upgrade) | Updates: look for one, try it, keep it or go back. | Maintenance |
 | [beonux-recovery](https://github.com/beonux/beonux-recovery) | Tools that repair a computer that does not start. | Maintenance |
 | [beonux-press](https://github.com/beonux/beonux-press) | Pictures, artwork and facts for reviewers. | Project |
-| [beonux-clock](https://github.com/beonux/beonux-clock) | The words of every translation, their style rules and one check. | Project |
+| [beonux-i18n](https://github.com/beonux/beonux-i18n) | The words of every translation, their style rules and one check. | Project |
 | [.github](https://github.com/beonux/.github) | The page of the organisation and the rules of the community. | Project |
 
 ---
