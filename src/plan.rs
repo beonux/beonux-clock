@@ -11,7 +11,7 @@ use std::process::{Command, Stdio};
 
 use crate::system::Places;
 
-/// The name of the timer.
+/// How the name of each timer begins; the second of its ring follows.
 pub const UNIT: &str = "beonux-clock-next";
 /// The program that rings.
 pub const RINGER: &str = "beonux-clock-window";
@@ -29,13 +29,11 @@ fn words(line: &str) -> Vec<String> {
 /// assert!(commands[1].contains(&"--on-calendar=@1798704000".to_owned()));
 /// ```
 pub fn commands(next: Option<i64>) -> Vec<Vec<String>> {
-    // A service that has rung and failed would keep the name.
-    let away = words(&format!(
-        "systemctl --user --quiet stop {UNIT}.timer {UNIT}.service"
-    ));
+    // Only timers: the service is the program that rings, and it may be this one.
+    let away = words(&format!("systemctl --user --quiet stop {UNIT}-*.timer"));
     let ring = next.map(|next| {
         words(&format!(
-            "systemd-run --user --quiet --collect --unit={UNIT} --on-calendar=@{next} \
+            "systemd-run --user --quiet --collect --unit={UNIT}-{next} --on-calendar=@{next} \
              --timer-property=AccuracySec=100ms {RINGER} --ring"
         ))
     });
@@ -100,10 +98,18 @@ mod tests {
         book.add_timer(300, "Tea", NOW).unwrap();
         places.keep(&book).unwrap();
         plan(&places, NOW, &mut note).unwrap();
-        let away =
-            "systemctl --user --quiet stop beonux-clock-next.timer beonux-clock-next.service";
-        let ring = "systemd-run --user --quiet --collect --unit=beonux-clock-next --on-calendar=@1798705020 --timer-property=AccuracySec=100ms beonux-clock-window --ring";
+        let away = "systemctl --user --quiet stop beonux-clock-next-*.timer";
+        let ring = "systemd-run --user --quiet --collect --unit=beonux-clock-next-1798705020 --on-calendar=@1798705020 --timer-property=AccuracySec=100ms beonux-clock-window --ring";
         assert_eq!(seen, [away, away, ring]);
+    }
+
+    #[test]
+    fn a_ring_never_stops_itself_when_it_plans_the_next() {
+        let unit = |moment: i64| format!("--unit={UNIT}-{moment}");
+        let commands = commands(Some(1_798_705_020));
+        assert!(!commands[0].iter().any(|word| word.contains("service")));
+        assert!(commands[1].contains(&unit(1_798_705_020)));
+        assert!(!commands[1].contains(&unit(1_798_704_720)));
     }
 
     #[test]

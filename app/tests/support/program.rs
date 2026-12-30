@@ -62,7 +62,7 @@ pub fn run() {
         log().contains("pw-play --media-role=Notification")
     });
     until("it plans", || {
-        log().contains("systemctl --user --quiet stop beonux-clock-next.timer")
+        log().contains("systemctl --user --quiet stop beonux-clock-next-*.timer")
     });
     until("it says what went wrong", || {
         std::fs::read_to_string(&told).unwrap().contains("systemd")

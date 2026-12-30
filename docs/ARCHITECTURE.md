@@ -58,7 +58,7 @@ The library and the command have no other crates. The window has GTK, and beonux
 
 ## How it rings
 
-After each change the window asks systemd for one timer of the session, `beonux-clock-next`, at the next alarm or timer. That starts `beonux-clock-window --ring`. If the window is open already, the running program gets the word instead, so nothing rings twice.
+After each change the window asks systemd for one timer of the session, `beonux-clock-next-` with the moment in its name, at the next alarm or timer. That starts `beonux-clock-window --ring`. If the window is open already, the running program gets the word instead, so nothing rings twice.
 
 systemd forgets the timer when the person signs out. `beonux-clock.service` runs `beonux-clock plan` at the next sign-in. A timer of a person cannot wake a sleeping computer: Linux keeps that for the system.
 
