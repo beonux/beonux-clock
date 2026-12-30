@@ -83,13 +83,13 @@ The library and the command alone need no GTK and no other crates, and build wit
 ./target/release/beonux-clock-window
 ```
 
-Type the name of a city to see its time, `7:30 Get up` for an alarm, or `10 min tea` for a timer. [The user manual](docs/USER-MANUAL.md) has the rest.
+Type the name of a city to see its time. Under Alarms, type `730` and press Enter, or press the plus and turn the wheels. Under Timers, turn the wheels and press the round start button. [The user manual](docs/USER-MANUAL.md) has the rest.
 
 ---
 
 ## The beonux-clock ecosystem
 
-Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, or read the [USB guide](https://github.com/beonux/beonux-core/blob/main/docs/LIVE-ISO.md) to try it on your computer.
+Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, or read the [USB guide](https://github.com/beonux/beonux-core/blob/feat/v0.0.1/docs/LIVE-ISO.md) to try it on your computer.
 
 | Component | Purpose | Use case |
 | :--- | :--- | :--- |
@@ -133,7 +133,8 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | :--- | :--- | :--- |
 | World times | Time, day, sunrise and sunset of each city, without a network | Ready |
 | Alarms | Once or on days of the week, with a name, a sound and "9 minutes more" | Ready |
-| Timers | Several at once, each up to a day, with a name | Ready |
+| Timers | Several at once, each up to a day, with a name. One press starts a recent one again | Ready |
+| Setting a time | Wheels for a finger, a mouse, the arrow keys or typed digits | Ready |
 | Stopwatch | Up to 999 laps, with the fastest and the slowest | Ready |
 | Ringing | Also while the window is closed, as systemd starts it | Ready |
 | Other programs | Everything as one line of JSON, once or after each change | Ready |
@@ -167,9 +168,13 @@ See [every step and how to measure it](docs/BENCHMARKS.md).
 
 ## Features
 
-### Type it as you say it
+### Wheels for the time
 
-`7:30 Get up`, `6 pm`, `1930 train` and `7h30 Marché` are alarms. `10 min tea`, `1h30` and `1:30 egg` are timers. English and French forms work in both languages.
+A finger, the wheel of a mouse, the arrow keys and typed digits all turn them, and no spelling has to be learned. When a wheel has its digits the next one takes over, so `730` is half past seven. The last eight timers wait below, each with its name, its sound and one button to start it again.
+
+### It reads what a person says
+
+The library also understands typed words, for programs that take text. `7:30 Get up`, `6 pm`, `1930 train` and `7h30 Marché` are times. `10 min tea`, `1h30` and `1:30 egg` are lengths. English and French forms work in both languages.
 
 ### It rings while the window is closed
 

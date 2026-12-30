@@ -12,7 +12,11 @@ Only cities that have a time zone of their own are known. For another one, take 
 
 ## Alarms
 
-Type a time, and a name if you like: `7:30 Get up`, `6 pm`, `730`, `7h30 Marché`. A new alarm rings once. You can change its days, time, name and sound, turn it off, or remove it.
+Press the plus. Two wheels show the hour and the minute. Turn them with a finger, the wheel of a mouse or the arrow keys, or press a number that you see. Below them you can give a name, choose a sound and choose the days on which it repeats. Without a day it rings once. The tick sets the alarm and the cross leaves everything as it was.
+
+It is faster with the keyboard: type `730` and press Enter. When a wheel has all its digits, the next one takes over.
+
+The next alarm is at the top, with the time until it rings. Press an alarm to change or remove it. Its switch turns it off and keeps it.
 
 When it rings, Escape stops it. A letter, a digit or almost any other key gives you 9 minutes more, so a sleepy hand cannot turn it off by mistake.
 
@@ -23,7 +27,11 @@ When it rings, Escape stops it. A letter, a digit or almost any other key gives 
 
 ## Timers
 
-Type a length, and a name if you like: `10 min tea`, `1h30`, `90s`. A number alone means minutes, and `1:30` is one minute and thirty seconds. Several timers run at once, each for up to 24 hours. You can let one stand still, go on, run a minute longer, or end it.
+Turn the wheels to the hours, minutes and seconds, give a name and a sound if you like, and press the round start button. The digits that you type go to the minutes first, and then to the seconds. The cross puts the wheels back to five minutes.
+
+Several timers run at once, each for up to 24 hours. They are at the top, with a ring that shows how much is left. The button in the ring lets one stand still, and go on. Press its line to let it run a minute longer or to end it.
+
+Below the wheels are the last eight timers that you started. Their round button starts one again, with the same name and sound. Press a line to find Remove.
 
 ## Stopwatch
 
@@ -34,9 +42,13 @@ Start it, take a lap, stop it, and set it back to zero. It goes on while the win
 | Key | What it does |
 | :--- | :--- |
 | Ctrl+1 to Ctrl+4 | Go to a page |
-| Ctrl+N | New alarm |
-| Ctrl+T | New timer |
-| A letter or a digit | Begins to type on World, Alarms and Timers |
+| Ctrl+N | The wheels for a new alarm |
+| Ctrl+T | The wheels for a new timer |
+| A letter | Begins to look for a city, on World |
+| A digit | Turns the wheels, on Alarms and Timers |
+| Up, Down | Turn a wheel by one |
+| Enter | Sets the alarm or starts the timer, on a wheel or in the name |
+| Escape | Leaves the wheels, on Alarms |
 | Space, L | Start or stop, and take a lap, on Stopwatch |
 | Ctrl+W, Ctrl+Q | Close the window |
 

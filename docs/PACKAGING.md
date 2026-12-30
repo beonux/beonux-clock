@@ -42,6 +42,7 @@ The last line asks GitHub whether our release workflow built the file.
 | | The time zones in `/usr/share/zoneinfo` |
 
 - `pw-play` is in `pipewire-audio` on Arch and in `pipewire-bin` on Debian and Ubuntu.
+- The window takes its symbols by name from the icon theme that is chosen. [beonux-icons](https://github.com/beonux/beonux-icons) has them all. A theme such as Adwaita lacks `emblem-web-symbolic`, `gnome-break-timer-symbolic` and `emblem-ok-symbolic`, and shows its sign for a missing picture there.
 - The library and the command alone build with Rust 1.85, that of Debian Stable, and need no GTK: `cargo build --release --locked`.
 - The oldest Rust goes up only when a release says so in the changelog.
 

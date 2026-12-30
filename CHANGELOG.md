@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file.
 - Add alarms, timers and a stopwatch with rounds.
 - Add the reading of typed times and lengths, in English and French.
 - Add the window: world times, alarms, a stopwatch and timers, in English and French.
+- Set times with wheels, by finger, mouse, arrow keys or typed digits, and start a recent timer again with one press.
 - Ring with one of four calculated sounds, also while the window is closed, as systemd starts the clock at the next ring.
 - Remember the last eight timers in the state file.
 - Add `beonux-clock plan`, which asks systemd for the next ring.
