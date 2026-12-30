@@ -17,6 +17,7 @@ pub mod glyph;
 pub mod maker;
 pub mod page;
 pub mod parts;
+pub mod planner;
 pub mod program;
 pub mod say;
 pub mod session;

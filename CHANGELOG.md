@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 - Set times with wheels, by finger, mouse, arrow keys or typed digits, and start a recent timer again with one press.
 - Ring with one of four calculated sounds, also while the window is closed, as systemd starts the clock at the next ring.
 - Remember the last eight timers in the state file.
+- End the program with its last window. It stayed in the memory before, without a window.
 - Add `beonux-clock plan`, which asks systemd for the next ring.
 - Add `beonux-clock status`, which says everything as JSON, once or after each change.
 - Keep the sound of an alarm one word, so that no part of it moves into the name. A fuzz target found this.

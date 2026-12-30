@@ -78,5 +78,8 @@ pub fn run() {
         .unwrap();
     assert!(end.success());
     first.wait().unwrap();
+    // Nothing rings and no window is open, so there is nothing to stay for.
+    let mut idle = command(&["--ring"]).spawn().unwrap();
+    until("it ends by itself", || idle.try_wait().unwrap().is_some());
     std::fs::remove_dir_all(folder).unwrap();
 }
