@@ -1,0 +1,124 @@
+/* Sizes are golden steps: 1 2 3 5 8 13 21 34 55 89 144 for space, and 47 and 76 for the large digits. */
+/* What is pressed looks 34 high, and has 5 around it for a finger. A border is even, or its
+   corners are not. */
+.side { padding: 8px 8px 13px; background: var(--bx-card); border-right: 1px solid var(--bx-rim); }
+.side .first { margin: 0 0 3px -1px; }
+.upper { padding: 8px 8px 0; }
+button.way {
+  min-height: 34px; margin: 0 -5px; padding: 0 13px;
+  border: 5px solid transparent; border-radius: 13px;
+  background: none; background-clip: padding-box; box-shadow: none; color: var(--bx-text); font-weight: 500;
+}
+button.way:hover { background-color: var(--bx-raised); }
+button.way:checked { background-color: var(--bx-accent); color: var(--bx-ink); }
+button.way:checked .name { font-weight: 600; }
+button.way:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -5px; }
+button.way:checked:focus-visible { outline-color: var(--bx-ink); outline-offset: -8px; }
+.left, .even { font-feature-settings: "tnum"; }
+
+/* The same four ways at the lower edge of a narrow window. */
+.tabs { background: var(--bx-card); border-top: 1px solid var(--bx-rim); padding: 5px 0 8px; }
+button.tab { min-height: 55px; padding: 0; border: none; border-radius: 13px; background: none; box-shadow: none; color: var(--bx-text); }
+.tab .pill { border-radius: 21px; }
+button.tab:hover .pill { background: var(--bx-raised); }
+button.tab:checked .pill { background: var(--bx-accent); color: var(--bx-ink); }
+button.tab:checked .name { font-weight: 600; }
+button.tab:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }
+
+.head { padding: 21px 21px 13px; }
+.narrow .head { padding: 5px 21px 8px; }
+.display { font-family: "Beonux Display", "Beonux Sans"; font-size: 29px; font-weight: 700; }
+.below { padding: 0 21px 21px; }
+.note { color: var(--bx-quiet); font-size: 13px; }
+.below > .note { margin: 0 0 8px; }
+.below > .note:last-child { margin: 5px 0 0; }
+.trouble { margin: 13px 21px 0; padding: 13px; border-radius: 8px; background: var(--bx-card); box-shadow: inset 0 0 0 1px var(--bx-edge); font-weight: 600; }
+
+entry.field {
+  min-height: 34px; margin: 0 -5px; padding: 0 13px;
+  border: 5px solid transparent; border-radius: 13px;
+  background: var(--bx-raised); background-clip: padding-box;
+  color: var(--bx-text); box-shadow: inset 0 0 0 1px var(--bx-edge); outline: none; caret-color: var(--bx-text);
+}
+entry.field:focus-within { box-shadow: inset 0 0 0 2px var(--bx-accent); }
+entry.field.wrong { box-shadow: inset 0 0 0 3px var(--bx-text); }
+entry.field placeholder { color: var(--bx-quiet); opacity: 1; }
+entry.field image { margin: 0 8px 0 0; opacity: 1; color: var(--bx-text); }
+entry.field selection { background: var(--bx-accent); color: var(--bx-ink); }
+
+/* The digits. Light ones only where they are large. */
+.digits { min-width: 144px; font-family: "Beonux Display", "Beonux Sans"; font-size: 47px; font-weight: 400; }
+.narrow .place .digits, .narrow .open .digits { min-width: 89px; font-size: 29px; }
+.large { font-family: "Beonux Display", "Beonux Sans"; font-size: 76px; font-weight: 300; line-height: 1; }
+.narrow .large.long { font-size: 47px; }
+
+/* A city. Only what can be opened is a button. */
+.city { font-size: 18px; font-weight: 600; }
+.place { min-height: 89px; }
+button.open { padding: 0; border: none; border-radius: 8px; background: none; box-shadow: none; color: inherit; font-weight: inherit; }
+button.open:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 2px; }
+
+button.plain, button.main, menubutton.choice > button {
+  min-height: 34px; margin: 0 -5px; padding: 0 13px;
+  border: 5px solid transparent; border-radius: 13px;
+  background: var(--bx-raised); background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px var(--bx-edge); color: var(--bx-text); font-weight: 500;
+}
+button.main { background-color: var(--bx-accent); box-shadow: none; color: var(--bx-ink); font-weight: 600; }
+button.plain:hover, menubutton.choice > button:hover { box-shadow: inset 0 0 0 2px var(--bx-edge); }
+button.main:hover { box-shadow: inset 0 0 0 2px var(--bx-ink); }
+button.plain:disabled, button.main:disabled { background: none; border-color: transparent; border-style: solid; box-shadow: inset 0 0 0 1px var(--bx-rim); color: var(--bx-quiet); }
+button.plain:focus-visible, button.main:focus-visible, menubutton.choice > button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -3px; }
+button.main:focus-visible { outline-color: var(--bx-text); outline-offset: -2px; }
+
+.card { padding: 0 13px; border-radius: 13px; background: var(--bx-card); margin: 0 0 5px; }
+.card button.open { min-height: 55px; padding: 8px 0; }
+.card.off .digits, .card.off .heading { color: var(--bx-quiet); }
+.card .more { margin: 8px 0 8px -5px; }
+.more > flowboxchild, flowbox > flowboxchild { padding: 0; margin: 0; background: none; outline: none; }
+button.day {
+  min-width: 34px; min-height: 34px; padding: 0;
+  border: 5px solid transparent; border-radius: 50%;
+  background: var(--bx-raised); background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--bx-edge);
+  color: var(--bx-text); font-weight: 500;
+}
+button.day:hover { box-shadow: inset 0 0 0 2px var(--bx-edge); }
+button.day:checked { background-color: var(--bx-accent); box-shadow: none; color: var(--bx-ink); font-weight: 600; }
+button.day:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }
+
+/* 42 by 26 to see, and 13 more around it for a finger. */
+switch {
+  margin: 0 -13px; padding: 5px; border: 13px solid transparent; border-radius: 34px;
+  background: var(--bx-card); background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--bx-edge); outline: none;
+}
+switch:checked { background: var(--bx-accent); background-clip: padding-box; box-shadow: none; }
+switch > slider { min-width: 0; min-height: 0; padding: 8px; margin: 0; border: none; border-radius: 50%; background: var(--bx-edge); box-shadow: none; }
+switch:checked > slider { background: var(--bx-ink); }
+switch > image { color: transparent; -gtk-icon-size: 1px; }
+switch:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -8px; }
+
+.card.timer { padding: 21px 13px 13px; margin: 13px 0 0; }
+.timer .note { font-weight: 600; }
+
+.hands { margin: 21px 0; }
+.hands button { margin: 0; min-width: 144px; padding: 5px 13px; border-width: 0; border-radius: 8px; }
+.narrow .hands button { min-width: 89px; }
+.lap-row { min-height: 34px; margin: 0 0 5px; padding: 0 13px; border-radius: 8px; }
+.lap-row.odd { background: var(--bx-card); }
+.pace { color: var(--bx-accent); font-weight: 600; }
+
+popover.lines checkbutton { min-height: 34px; padding: 5px 13px; border-radius: 8px; }
+popover.lines checkbutton:hover { background: var(--bx-raised); }
+popover.lines checkbutton:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -3px; }
+popover.lines radio { min-width: 13px; min-height: 13px; margin: 0 8px 0 0; padding: 2px; border: none; border-radius: 50%; background: none; box-shadow: inset 0 0 0 2px var(--bx-edge); color: transparent; -gtk-icon-source: none; }
+popover.lines radio:checked { background: var(--bx-accent); box-shadow: inset 0 0 0 2px var(--bx-accent), inset 0 0 0 5px var(--bx-card); }
+
+/* The card that rings. */
+window.ringer { background: var(--bx-card); }
+.ringing { padding: 21px; }
+.ringing > widget { color: var(--bx-accent); }
+.ringing .large { margin: 8px 0 5px; }
+.ringing .title { font-family: "Beonux Display", "Beonux Sans"; }
+.ringing > box { margin: 13px 0; }
+.ringing button { margin: 0; min-height: 55px; border-width: 0; border-radius: 13px; font-size: 18px; }
+.ringing button:focus-visible { outline-offset: 2px; }

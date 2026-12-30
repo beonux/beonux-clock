@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+//! What a person does with the clock, in a real window.
+
+#![forbid(unsafe_code)]
+
+#[path = "support/looks.rs"]
+mod looks;
+#[path = "support/pages.rs"]
+mod pages;
+#[path = "support/program.rs"]
+mod program;
+#[path = "support/rings.rs"]
+mod rings;
+#[path = "support/stage.rs"]
+mod stage;
+
+/// A name, and what is tried.
+type Try = (&'static str, fn());
+
+const TRIES: [Try; 21] = [
+    ("a city that is typed gets a row", pages::adds_a_city),
+    ("a city goes away again", pages::removes_a_city),
+    (
+        "a zone without a city still has its time",
+        pages::has_no_city,
+    ),
+    ("an alarm needs a time and Enter", pages::adds_an_alarm),
+    ("an alarm changes where it stands", pages::changes_an_alarm),
+    ("a chosen sound is heard once", pages::hears_a_sound),
+    ("one press starts a timer", pages::starts_a_timer),
+    ("a timer is changed while it runs", pages::changes_a_timer),
+    ("the stopwatch takes laps", pages::takes_laps),
+    ("every key does its deed", pages::keys),
+    ("an alarm rings, and again nine minutes later", rings::again),
+    ("two that ring at once wait for each other", rings::both),
+    ("a timer rings and gets a minute more", rings::timer),
+    (
+        "an alarm that came too late is told in silence",
+        rings::late,
+    ),
+    ("whoever closes the card has heard it", rings::closed),
+    ("a change that cannot be kept is told", rings::unkept),
+    (
+        "a clock without a player still shows its card",
+        rings::silent,
+    ),
+    ("every page has its look", looks::tour),
+    ("a narrow window has room for everything", looks::narrow),
+    ("every control has room for a finger", looks::finger),
+    ("the program opens, rings and ends", program::run),
+];
+
+fn main() {
+    gtk::init().expect("a screen, such as that of xvfb-run");
+    beonux_clock_app::program::install_the_style();
+    let wanted = std::env::args().nth(1).unwrap_or_default();
+    for (name, attempt) in TRIES.into_iter().filter(|(name, _)| name.contains(&wanted)) {
+        attempt();
+        println!("ok    {name}");
+    }
+}

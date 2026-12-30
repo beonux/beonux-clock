@@ -197,3 +197,14 @@ fn the_city_of_this_computer_is_known_by_its_zone() {
     places.zones = "/nowhere".into();
     assert_eq!(places.home_city(), None);
 }
+
+#[test]
+fn a_file_that_is_too_large_is_not_cut() {
+    let folder = Folder::new("large");
+    let places = folder.places();
+    fs::create_dir_all(places.book.parent().unwrap()).unwrap();
+    for (size, is_read) in [(1 << 20, true), ((1 << 20) + 1, false)] {
+        fs::write(&places.book, vec![b'a'; size]).unwrap();
+        assert_eq!(places.book().is_ok(), is_read, "{size}");
+    }
+}

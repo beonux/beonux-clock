@@ -150,9 +150,13 @@ impl Places {
 
 fn read(path: &Path) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
-    fs::File::open(path)?
-        .take(LARGEST)
+    let size = fs::File::open(path)?
+        .take(LARGEST + 1)
         .read_to_end(&mut bytes)?;
+    // Half a file must never take the place of the whole one.
+    if size as u64 > LARGEST {
+        return Err(std::io::Error::other("the file is too large"));
+    }
     Ok(bytes)
 }
 

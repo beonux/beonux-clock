@@ -11,6 +11,11 @@ keywords = ["alarm", "clock", "sunrise", "timer", "timezone"]
 categories = ["date-and-time", "command-line-utilities"]
 publish = false
 
+[workspace]
+members = ["app"]
+default-members = ["."]
+resolver = "2"
+
 [lib]
 name = "beonux_clock"
 

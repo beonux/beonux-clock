@@ -1,0 +1,151 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+//! The card that rings.
+
+use std::time::Duration;
+
+use gtk::gdk::{Key, ModifierType};
+use gtk::prelude::*;
+
+use super::stage::{for_a_while, key, press, says, until, Stage};
+
+const NONE: ModifierType = ModifierType::empty();
+
+pub fn again() {
+    // 08:13 is a minute from now.
+    let stage = Stage::with("again", "en_GB.UTF-8", |book, _| {
+        book.add_alarm(493, "Get up");
+    });
+    stage.clock.look();
+    assert!(stage.clock.card().is_none());
+    stage.pass(60);
+    let card = stage.card();
+    assert!(says(&card.window, "08:13") && says(&card.window, "Get up"));
+    until("it sounds", || stage.played() == ["bell.wav"]);
+    assert!(card.window.default_width() <= 476 && card.window.width() == 476);
+    // A key that only helps other keys is no answer.
+    assert!(!key(&card.window, Key::Shift_L, NONE) && stage.clock.card().is_some());
+    assert!(key(&card.window, Key::a, NONE));
+    assert!(stage.clock.card().is_none());
+    until("the card is gone", || !card.window.is_visible());
+    let heard = || {
+        std::fs::read_to_string(stage.folder.join("played"))
+            .unwrap()
+            .len()
+    };
+    let before = heard();
+    for_a_while(Duration::from_millis(400));
+    assert_eq!(heard(), before, "it is quiet");
+    stage.pass(539);
+    assert!(stage.clock.card().is_none());
+    stage.pass(1);
+    let card = stage.card();
+    assert!(key(&card.window, Key::Escape, NONE));
+    stage.pass(3600);
+    assert!(stage.clock.card().is_none() && !stage.book().alarms[0].on);
+}
+
+pub fn both() {
+    let stage = Stage::with("both", "en_GB.UTF-8", |book, now| {
+        book.add_alarm(493, "Get up");
+        book.add_timer(60, "Tea", now);
+        book.add_timer(70, "Egg", now);
+    });
+    stage.pass(60);
+    let card = stage.card();
+    assert!(format!("{card:?}").contains("Tea"));
+    // The third one ends while the card is there.
+    stage.pass(10);
+    assert_eq!(card.calls().len(), 3);
+    press(&card.window, "Stop");
+    assert!(says(&card.window, "Tea") && says(&card.window, "Escape stops it."));
+    // Any key is only an answer to an alarm.
+    assert!(!key(&card.window, Key::a, NONE));
+    press(&card.window, "Stop");
+    press(&card.window, "Stop");
+    assert!(stage.clock.card().is_none() && stage.book().timers.is_empty());
+}
+
+pub fn timer() {
+    let stage = Stage::with("up", "fr_FR.UTF-8", |book, now| {
+        book.add_timer(60, "", now);
+    });
+    stage.pass(60);
+    let card = stage.card();
+    assert!(says(&card.window, "00:00") && says(&card.window, "C’est l’heure"));
+    until("it sounds", || stage.played() == ["chimes.wav"]);
+    press(&card.window, "Une minute de plus");
+    assert!(stage.clock.card().is_none());
+    let window = stage.usual("timers");
+    assert!(says(&window.timers.all, "01:00"));
+    stage.pass(60);
+    assert!(stage.clock.card().is_some());
+}
+
+pub fn late() {
+    let stage = Stage::with("late", "en_GB.UTF-8", |book, _| {
+        book.add_alarm(493, "");
+    });
+    stage.pass(7200);
+    let card = stage.card();
+    assert!(says(&card.window, "Alarm"));
+    assert!(says(
+        &card.window,
+        "It could not ring: the computer was off or asleep."
+    ));
+    assert!(!says(&card.window, "9 minutes more"));
+    assert!(
+        !key(&card.window, Key::a, NONE),
+        "a key gives nothing more here"
+    );
+    press(&card.window, "Close");
+    assert!(stage.clock.card().is_none() && stage.played().is_empty());
+}
+
+pub fn closed() {
+    let stage = Stage::with("closed", "en_GB.UTF-8", |book, now| {
+        book.add_timer(60, "Tea", now);
+        book.add_timer(60, "Egg", now);
+    });
+    stage.pass(60);
+    let card = stage.card();
+    card.window.close();
+    until("both are heard", || stage.clock.card().is_none());
+    assert!(stage.book().timers.is_empty());
+}
+
+pub fn unkept() {
+    let stage = Stage::new("unkept");
+    let window = stage.usual("alarms");
+    let told = "The last change could not be kept on this computer.";
+    assert!(!says(&window.frame.all, told));
+    // Where its file belongs there is a folder now.
+    let file = stage.folder.join("state/clock.txt");
+    std::fs::remove_file(&file).unwrap();
+    std::fs::create_dir_all(file.join("in the way")).unwrap();
+    window.alarms.head.field.set_text("7:00");
+    window.alarms.head.field.emit_activate();
+    assert!(says(&window.frame.all, told) && says(&window.alarms.all, "07:00"));
+    // A clock that could not read it writes nothing over it later.
+    let setup = stage.clock.session.setup.clone();
+    std::fs::remove_dir_all(&file).unwrap();
+    std::fs::write(&file, vec![b'a'; 2 << 20]).unwrap();
+    let session = beonux_clock_app::session::Session::new(setup);
+    assert!(session.has_failed());
+    session.change(|book, _| book.add_city("Asia/Tokyo"));
+    assert!(session.has_failed() && std::fs::metadata(&file).unwrap().len() == 2 << 20);
+}
+
+pub fn silent() {
+    let stage = Stage::with("silent", "en_GB.UTF-8", |book, _| {
+        book.add_alarm(493, "Get up");
+    });
+    // The folder for the sounds cannot be made.
+    std::fs::write(stage.folder.join("sounds"), "").unwrap();
+    stage.pass(60);
+    let card = stage.card();
+    for_a_while(Duration::from_millis(200));
+    assert!(says(&card.window, "Get up") && stage.played().is_empty());
+    press(&card.window, "9 minutes more");
+}
