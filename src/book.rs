@@ -1,0 +1,293 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+//! What the clock remembers: alarms, timers, the stopwatch and the cities.
+//!
+//! It is one short text file, with one thing in each line. A line that is not
+//! understood is left out, so a damaged file costs that line and nothing else.
+
+use crate::alarm::{self, Alarm, Days, LATE};
+use crate::city::is_zone;
+use crate::timer::{State, Timer};
+use crate::watch::{self, Watch};
+use crate::words::tidy;
+use crate::zone::Zone;
+
+/// The most alarms, timers and cities, each.
+pub const MOST: usize = 99;
+/// The longest name, in letters.
+pub const NAME: usize = 60;
+/// The sound of a new alarm.
+pub const SOUND: &str = "bell";
+
+/// Everything the clock remembers.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Book {
+    /// The alarms, in the order in which they were made.
+    pub alarms: Vec<Alarm>,
+    /// The timers that run or stand still.
+    pub timers: Vec<Timer>,
+    /// The stopwatch.
+    pub watch: Watch,
+    /// The zones of the cities, in the order of the page.
+    pub cities: Vec<String>,
+    /// Until when alarms and timers have been looked at, in milliseconds.
+    pub seen: i64,
+}
+
+/// Something that a person must hear.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Ring {
+    /// An alarm, by its number, and whether it is too late to ring.
+    Alarm(u32, bool),
+    /// A timer that has come to its end, by its number.
+    Timer(u32),
+}
+
+/// Take the first word of `line`, and leave the rest.
+fn word<'a>(line: &mut &'a str) -> Option<&'a str> {
+    let (word, rest) = line.split_once(' ').unwrap_or((line, ""));
+    *line = rest;
+    (!word.is_empty()).then_some(word)
+}
+
+fn number<T: std::str::FromStr>(line: &mut &str) -> Option<T> {
+    word(line)?.parse().ok()
+}
+
+/// A moment in milliseconds within a million years, so that no sum is too large.
+fn moment(line: &mut &str) -> Option<i64> {
+    number(line).filter(|moment: &i64| moment.unsigned_abs() < 1 << 55)
+}
+
+fn alarm(line: &mut &str) -> Option<Alarm> {
+    let id = number(line)?;
+    let minute = number(line).filter(|&minute: &u16| minute < 1440)?;
+    let days = Days::from_bits(number(line)?);
+    let on = match word(line)? {
+        "on" => true,
+        "off" => false,
+        _ => return None,
+    };
+    let again = match word(line)? {
+        "-" => None,
+        text => Some(moment(&mut &*text)?),
+    };
+    let sound = tidy(word(line)?, 20);
+    Some(Alarm {
+        id,
+        minute,
+        days,
+        on,
+        name: tidy(line, NAME),
+        sound,
+        again,
+    })
+}
+
+fn timer(line: &mut &str) -> Option<Timer> {
+    let id = number(line)?;
+    let length = moment(line).filter(|length| (1..=crate::timer::LONGEST).contains(length))?;
+    let how = word(line)?;
+    let value = moment(line)?;
+    let state = match how {
+        "runs" => State::Runs(value),
+        "paused" => State::Paused(value.clamp(0, crate::timer::LONGEST)),
+        _ => return None,
+    };
+    Some(Timer {
+        id,
+        name: tidy(line, NAME),
+        length,
+        state,
+    })
+}
+
+impl Book {
+    /// Read the text of [`Book::text`].
+    pub fn read(text: &str) -> Self {
+        let mut book = Self::default();
+        for line in text.lines() {
+            book.take(line);
+        }
+        book
+    }
+
+    /// Take one line in. Nothing comes back when it was left out.
+    fn take(&mut self, mut line: &str) -> Option<()> {
+        let line = &mut line;
+        match word(line)? {
+            "alarm" if self.alarms.len() < MOST => {
+                let alarm =
+                    alarm(line).filter(|new| self.alarms.iter().all(|old| old.id != new.id))?;
+                self.alarms.push(alarm);
+            }
+            "timer" if self.timers.len() < MOST => {
+                let timer =
+                    timer(line).filter(|new| self.timers.iter().all(|old| old.id != new.id))?;
+                self.timers.push(timer);
+            }
+            "city" => self.add_city(line),
+            "seen" => self.seen = moment(line)?,
+            "watch" => {
+                self.watch.before = moment(line)?.max(0);
+                self.watch.since = moment(line);
+            }
+            "round" if self.watch.marks.len() < watch::MOST => {
+                let last = self.watch.marks.last().copied().unwrap_or(0);
+                self.watch
+                    .marks
+                    .push(moment(line).filter(|&mark| mark >= last)?);
+            }
+            _ => return None,
+        }
+        Some(())
+    }
+
+    /// The text that [`Book::read`] understands.
+    pub fn text(&self) -> String {
+        let mut text = format!("seen {}\n", self.seen);
+        for zone in &self.cities {
+            text += &format!("city {zone}\n");
+        }
+        for alarm in &self.alarms {
+            let on = if alarm.on { "on" } else { "off" };
+            let again = alarm.again.map_or("-".into(), |again| again.to_string());
+            let (id, minute, days) = (alarm.id, alarm.minute, alarm.days.bits());
+            text += &format!(
+                "alarm {id} {minute} {days} {on} {again} {} {}\n",
+                alarm.sound, alarm.name
+            );
+        }
+        for timer in &self.timers {
+            let (how, value) = match timer.state {
+                State::Runs(end) => ("runs", end),
+                State::Paused(left) => ("paused", left),
+            };
+            text += &format!(
+                "timer {} {} {how} {value} {}\n",
+                timer.id, timer.length, timer.name
+            );
+        }
+        let since = self
+            .watch
+            .since
+            .map_or(String::new(), |since| format!(" {since}"));
+        text += &format!("watch {}{since}\n", self.watch.before);
+        for mark in &self.watch.marks {
+            text += &format!("round {mark}\n");
+        }
+        text
+    }
+
+    fn new_id(&self) -> u32 {
+        let alarms = self.alarms.iter().map(|alarm| alarm.id);
+        let ids = alarms.chain(self.timers.iter().map(|timer| timer.id));
+        let last = ids.max().unwrap_or(0);
+        last.checked_add(1).unwrap_or_else(|| {
+            // Somebody has written the largest number there is into the file.
+            let is_free = |id: &u32| {
+                self.alarms.iter().all(|one| one.id != *id)
+                    && self.timers.iter().all(|one| one.id != *id)
+            };
+            (1..).find(is_free).unwrap_or(last)
+        })
+    }
+
+    /// Add an alarm that rings once. Its number comes back if there is room.
+    pub fn add_alarm(&mut self, minute: u16, name: &str) -> Option<u32> {
+        let id = self.new_id();
+        (self.alarms.len() < MOST).then(|| {
+            self.alarms.push(Alarm {
+                id,
+                minute: minute % 1440,
+                days: Days::ONCE,
+                on: true,
+                name: tidy(name, NAME),
+                sound: SOUND.into(),
+                again: None,
+            });
+            id
+        })
+    }
+
+    /// Start a timer of so many seconds. Its number comes back if there is room.
+    pub fn add_timer(&mut self, seconds: u32, name: &str, now: i64) -> Option<u32> {
+        let id = self.new_id();
+        (self.timers.len() < MOST).then(|| {
+            let length = i64::from(seconds.max(1)) * 1000;
+            self.timers
+                .push(Timer::new(id, tidy(name, NAME), length, now));
+            id
+        })
+    }
+
+    /// Add a city, if it is not there and there is room.
+    pub fn add_city(&mut self, zone: &str) {
+        let is_new = is_zone(zone) && self.cities.iter().all(|old| old != zone);
+        if is_new && self.cities.len() < MOST {
+            self.cities.push(zone.to_owned());
+        }
+    }
+
+    /// The alarm with this number.
+    pub fn alarm(&mut self, id: u32) -> Option<&mut Alarm> {
+        self.alarms.iter_mut().find(|alarm| alarm.id == id)
+    }
+
+    /// The timer with this number.
+    pub fn timer(&mut self, id: u32) -> Option<&mut Timer> {
+        self.timers.iter_mut().find(|timer| timer.id == id)
+    }
+
+    /// Take away the alarm or the timer with this number.
+    pub fn remove(&mut self, id: u32) {
+        self.alarms.retain(|alarm| alarm.id != id);
+        self.timers.retain(|timer| timer.id != id);
+    }
+
+    /// What is to ring now, after it was looked at the last time. An alarm that
+    /// rings once is off from then on, so it cannot ring twice.
+    pub fn wake(&mut self, now: i64, home: &Zone) -> Vec<Ring> {
+        // Somebody may have set the clock back. Then what was seen is not later than now.
+        let before = self.seen.min(now);
+        let due = alarm::due(
+            &self.alarms,
+            before.div_euclid(1000),
+            now.div_euclid(1000),
+            home,
+        );
+        let due: Vec<_> = due
+            .into_iter()
+            .map(|(when, alarm)| (when, alarm.id))
+            .collect();
+        let mut rings = Vec::new();
+        for (when, id) in due {
+            rings.push(Ring::Alarm(id, now.div_euclid(1000) - when > LATE));
+            self.alarm(id).into_iter().for_each(Alarm::stop);
+        }
+        let ended = self
+            .timers
+            .iter()
+            .filter(|timer| timer.is_over(now) && !timer.is_over(before));
+        rings.extend(ended.map(|timer| Ring::Timer(timer.id)));
+        self.seen = now;
+        rings
+    }
+
+    /// When something rings next, in seconds.
+    pub fn next(&self, now: i64, home: &Zone) -> Option<i64> {
+        let alarm = alarm::first(&self.alarms, now.div_euclid(1000), home).map(|found| found.0);
+        let ends = self.timers.iter().filter_map(|timer| match timer.state {
+            // The second in which it has ended, not the one before.
+            State::Runs(end) if end > now => {
+                Some(end.div_euclid(1000) + i64::from(end.rem_euclid(1000) > 0))
+            }
+            _ => None,
+        });
+        ends.chain(alarm).min()
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,173 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use super::*;
+use crate::day::SECONDS;
+
+/// Thursday, 31 December 2026, 08:12 of universal time, in milliseconds.
+const NOW: i64 = (20_818 * SECONDS + 8 * 3600 + 12 * 60) * 1000;
+
+fn full() -> Book {
+    let mut book = Book {
+        seen: NOW,
+        ..Book::default()
+    };
+    for zone in ["Europe/London", "Asia/Tokyo", "Europe/London", "../passwd"] {
+        book.add_city(zone);
+    }
+    let up = book.add_alarm(420, " Get  up ").unwrap();
+    book.alarm(up).unwrap().days = Days::from_bits(0b001_1111);
+    let market = book.add_alarm(500, "").unwrap();
+    book.alarm(market).unwrap().again = Some(NOW / 1000 + 540);
+    let bread = book.add_alarm(1125, "Bread").unwrap();
+    book.alarm(bread).unwrap().switch(false);
+    let tea = book.add_timer(300, "Tea", NOW).unwrap();
+    let nap = book.add_timer(0, "", NOW).unwrap();
+    book.timer(nap).unwrap().toggle(NOW);
+    assert_eq!((up, market, bread, tea, nap), (1, 2, 3, 4, 5));
+    book.watch = Watch {
+        since: Some(NOW),
+        before: 500,
+        marks: vec![100, 300],
+    };
+    book
+}
+
+#[test]
+fn what_was_written_comes_back() {
+    let book = full();
+    assert_eq!(book.cities, ["Europe/London", "Asia/Tokyo"]);
+    assert_eq!(Book::read(&book.text()), book);
+    let mut stopped = book;
+    stopped.watch.since = None;
+    assert_eq!(Book::read(&stopped.text()), stopped);
+    assert_eq!(Book::read(""), Book::default());
+}
+
+#[test]
+fn a_wrong_line_is_left_out_alone() {
+    let wrong = [
+        "",
+        " ",
+        "hello",
+        "seen",
+        "seen x",
+        "seen 99999999999999999999",
+        "seen 99999999999999999",
+        "alarm",
+        "timer",
+        "timer 1",
+        "alarm 1",
+        "alarm 1 1440 0 on - bell",
+        "alarm 1 7 300 on - bell",
+        "alarm 1 7 0 yes - bell",
+        "alarm 1 7 0 on x bell",
+        "alarm 1 7 0 on -",
+        "alarm 1 7 0 on",
+        "alarm 1 7 0",
+        "alarm -1 7 0 on - bell",
+        "timer 1 0 runs 5",
+        "timer 1 5 walks 5",
+        "timer 1 5 runs",
+        "timer 1 5",
+        "timer 1 86400001 runs 5",
+        "watch",
+        "round",
+        "round -1",
+        "city",
+        "city a b",
+    ];
+    for line in wrong {
+        let text = format!("city Europe/Paris\n{line}\nround 5\nround 4\n");
+        let book = Book::read(&text);
+        assert_eq!(
+            (book.cities.len(), &book.watch.marks[..]),
+            (1, &[5][..]),
+            "{line}"
+        );
+        let left = Book {
+            cities: vec![],
+            watch: Watch::default(),
+            ..book
+        };
+        assert_eq!(left, Book::default(), "{line}");
+    }
+}
+
+#[test]
+fn no_number_stands_for_two_things_of_a_kind() {
+    let book = Book::read("alarm 7 1 0 on - bell a\nalarm 7 2 0 on - bell b\ntimer 7 5 paused 5\ntimer 7 6 paused 6\n");
+    assert_eq!((book.alarms.len(), book.timers.len()), (1, 1));
+    let mut last = Book::read("alarm 4294967295 1 0 on - bell\nalarm 1 1 0 on - bell\n");
+    assert_eq!(last.add_alarm(5, ""), Some(2));
+    assert_eq!(last.add_timer(5, "", NOW), Some(3));
+    assert_eq!(last.add_timer(5, "", NOW), Some(4));
+    last.remove(3);
+    last.remove(1);
+    let left = |book: &Book| (book.alarms.len(), book.timers.len());
+    assert_eq!(left(&last), (2, 1));
+}
+
+#[test]
+fn there_is_room_for_so_many_and_no_more() {
+    let mut book = Book::default();
+    for number in 0..MOST {
+        assert!(book.add_alarm(1440, "").is_some() && book.add_timer(5, "", NOW).is_some());
+        book.add_city(&format!("Zone/A{number}"));
+    }
+    assert_eq!(
+        (book.add_alarm(1, ""), book.add_timer(1, "", NOW)),
+        (None, None)
+    );
+    book.add_city("Zone/More");
+    let text = book.text() + "alarm 999 1 0 on - bell\ntimer 999 5 paused 5\ncity Zone/More\n";
+    let read = Book::read(&text);
+    assert_eq!(
+        (read.alarms.len(), read.timers.len(), read.cities.len()),
+        (MOST, MOST, MOST)
+    );
+    assert_eq!(read.alarms[0].minute, 0);
+    let rounds = "round 1\n".repeat(2000);
+    assert_eq!(Book::read(&rounds).watch.marks.len(), watch::MOST);
+}
+
+#[test]
+fn everything_rings_once_and_in_its_order() {
+    let zone = Zone::universal();
+    let mut book = full();
+    assert_eq!(book.next(NOW, &zone), Some(NOW / 1000 + 300), "the tea");
+    assert_eq!(
+        book.next(NOW + 300_000, &zone),
+        Some(NOW / 1000 + 480),
+        "the market at 08:20"
+    );
+    assert_eq!(book.wake(NOW + 1000, &zone), []);
+    assert_eq!(
+        book.wake(NOW + 480_000, &zone),
+        [Ring::Alarm(2, false), Ring::Timer(4)]
+    );
+    assert!(!book.alarm(2).unwrap().on, "it was to ring once");
+    assert_eq!(book.wake(NOW + 481_000, &zone), []);
+    assert_eq!(book.wake(NOW, &zone), [], "the clock was set back");
+    let friday = NOW + 86_400_000;
+    assert_eq!(
+        book.wake(friday, &zone),
+        [Ring::Alarm(1, true), Ring::Timer(4)]
+    );
+    assert!(book.alarm(1).unwrap().on, "it rings each working day");
+}
+
+#[test]
+fn the_next_ring_is_never_before_the_end_of_a_timer() {
+    let mut book = Book::default();
+    let zone = Zone::universal();
+    assert_eq!(book.next(NOW, &zone), None);
+    book.add_timer(5, "", NOW + 1);
+    assert_eq!(book.next(NOW, &zone), Some(NOW / 1000 + 6));
+    book.timers[0].state = State::Runs(NOW + 5000);
+    assert_eq!(book.next(NOW, &zone), Some(NOW / 1000 + 5));
+    assert_eq!(book.next(NOW + 5000, &zone), None);
+    book.remove(1);
+    assert_eq!(book.timers, []);
+    assert!(book.timer(1).is_none());
+}
