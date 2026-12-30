@@ -171,3 +171,12 @@ fn the_next_ring_is_never_before_the_end_of_a_timer() {
     assert_eq!(book.timers, []);
     assert!(book.timer(1).is_none());
 }
+
+#[test]
+fn the_sound_of_an_alarm_stays_one_word() {
+    // Neither of these blanks ends a word of the file.
+    let book = Book::read("alarm 1 420 0 on - soft\tbell Get up\nalarm 2 420 0 on - \u{7} x\n");
+    let sounds: Vec<_> = book.alarms.iter().map(|one| one.sound.as_str()).collect();
+    assert_eq!(sounds, ["soft-bell"], "a sound without a letter is none");
+    assert_eq!(Book::read(&book.text()), book);
+}

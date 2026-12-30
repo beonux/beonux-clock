@@ -73,7 +73,8 @@ fn alarm(line: &mut &str) -> Option<Alarm> {
         "-" => None,
         text => Some(moment(&mut &*text)?),
     };
-    let sound = tidy(word(line)?, 20);
+    // One word, as the name begins after it.
+    let sound = Some(tidy(word(line)?, 20).replace(' ', "-")).filter(|sound| !sound.is_empty())?;
     Some(Alarm {
         id,
         minute,
