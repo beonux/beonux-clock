@@ -9,13 +9,15 @@ use std::rc::Rc;
 use beonux_clock::city::{matches, City};
 use beonux_clock::status::clock;
 use beonux_clock::zone::Zone;
+use beonux_look::button::{words, Weight};
+use beonux_look::field;
 use gtk::accessible::{Property, State};
 use gtk::prelude::*;
 use gtk::Orientation;
 
 use super::band::{Band, Light};
 use super::Link;
-use crate::parts::{button, clear, line, note, page, Head};
+use crate::parts::{clear, head, line, note, page};
 use crate::say;
 
 /// So many cities are offered while a person types.
@@ -73,8 +75,9 @@ impl Row {
 pub struct World {
     /// All of it.
     pub all: gtk::Box,
-    /// The name of the page, and the field for a city.
-    pub head: Head,
+    /// The field for a city.
+    pub field: gtk::Entry,
+    head: gtk::Box,
     link: Link,
     rows: gtk::Box,
     offers: gtk::Box,
@@ -89,7 +92,10 @@ impl World {
     #[must_use]
     pub fn new(link: Link) -> Rc<Self> {
         let say = |text: &str| link.session.say(text);
-        let head = Head::new(&say("World"), &say("Type a city"), "");
+        let head = head(&say("World"));
+        let field = field::search(&say("Find a city"));
+        field.set_width_request(233);
+        head.append(&field);
         let offers = gtk::Box::new(Orientation::Vertical, 0);
         let popover = gtk::Popover::builder()
             .child(&offers)
@@ -97,7 +103,7 @@ impl World {
             .autohide(false)
             .css_classes(["lines"])
             .build();
-        popover.set_parent(&head.field);
+        popover.set_parent(&field);
         let below = gtk::Box::new(Orientation::Vertical, 0);
         let rows = gtk::Box::new(Orientation::Vertical, 0);
         let empty = note(&say("Type the name of a city to see its time here."));
@@ -105,6 +111,7 @@ impl World {
         below.append(&empty);
         let world = Rc::new(Self {
             all: page(&head, &below),
+            field,
             head,
             link,
             rows,
@@ -120,21 +127,21 @@ impl World {
 
     fn listen(self: &Rc<Self>) {
         let own = Rc::downgrade(self);
-        self.head.field.connect_changed(move |_| {
+        self.field.connect_changed(move |_| {
             own.upgrade().iter().for_each(Self::offer);
         });
         let own = Rc::downgrade(self);
-        self.head.field.connect_activate(move |_| {
+        self.field.connect_activate(move |_| {
             own.upgrade().iter().for_each(|own| own.take());
         });
         // A popover that hangs on a widget has to go before it.
         let popover = self.popover.clone();
-        self.head.field.connect_destroy(move |_| popover.unparent());
+        self.field.connect_destroy(move |_| popover.unparent());
     }
 
     fn found(&self) -> Vec<City> {
         let session = &self.link.session;
-        let typed = self.head.field.text();
+        let typed = self.field.text();
         let found = matches(&session.all, &typed, |city| session.name(city));
         found.into_iter().take(OFFERED).cloned().collect()
     }
@@ -144,7 +151,9 @@ impl World {
         clear(&self.offers);
         let found = self.found();
         for city in &found {
-            let offer = gtk::Button::with_label(&self.link.session.name(city));
+            let name = gtk::Label::new(Some(&self.link.session.name(city)));
+            name.set_xalign(0.0);
+            let offer = gtk::Button::builder().child(&name).build();
             let (own, zone) = (Rc::downgrade(self), city.zone.clone());
             offer.connect_clicked(move |_| {
                 own.upgrade().iter().for_each(|own| own.add(&zone));
@@ -162,13 +171,13 @@ impl World {
     fn take(&self) {
         match self.found().first() {
             Some(city) => self.add(&city.zone),
-            None => self.head.refuse(),
+            None => field::refuse(&self.field),
         }
     }
 
     fn add(&self, zone: &str) {
         self.link.change(|book, _| book.add_city(zone));
-        self.head.field.set_text("");
+        self.field.set_text("");
     }
 
     /// Show what time it is everywhere.
@@ -198,8 +207,15 @@ impl World {
         self.empty.set_visible(cities.is_empty());
     }
 
-    /// Where the window is narrow, the sun goes below the name.
+    /// Where the window is narrow, the sun goes below the name of the city, and the field below
+    /// the name of the page.
     pub fn turn(&self, is_narrow: bool) {
+        self.head.set_orientation(if is_narrow {
+            Orientation::Vertical
+        } else {
+            Orientation::Horizontal
+        });
+        self.field.set_hexpand(is_narrow);
         self.is_narrow.set(is_narrow);
         self.shown
             .borrow()
@@ -212,6 +228,7 @@ impl World {
         let [name, gap, low, sun, time] = ["city", "note", "note", "note sun", "digits"].map(line);
         let left = gtk::Box::new(Orientation::Vertical, 3);
         left.set_valign(gtk::Align::Center);
+        left.add_css_class("words");
         left.append(&name);
         left.append(&gap);
         left.append(&low);
@@ -260,7 +277,7 @@ impl World {
             .child(inner)
             .css_classes(["open"])
             .build();
-        let remove = button(&self.link.session.say("Remove"), "plain");
+        let remove = words(&self.link.session.say("Remove"), Weight::Danger);
         remove.set_halign(gtk::Align::End);
         remove.set_visible(false);
         press.update_state(&[State::Expanded(Some(false))]);

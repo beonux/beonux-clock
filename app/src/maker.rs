@@ -4,95 +4,25 @@
 //! Where a person sets a time: the wheels, a round button to leave and one to be done, and below
 //! them the name, the sound and the days.
 
-use std::cell::Cell;
 use std::rc::Rc;
 
 use beonux_clock::alarm::Days;
 use beonux_clock::tone::SOUNDS;
+use beonux_look::button::{ground, words, Weight};
+use beonux_look::choice::Choice;
+use beonux_look::{field, row};
 use gtk::accessible::Property;
 use gtk::prelude::*;
 use gtk::Orientation;
 
 use crate::deck::Deck;
-use crate::glyph::{round, Glyph};
 use crate::page::Link;
-use crate::parts::{button, line};
+use crate::parts::{large, line};
 use crate::say;
 use crate::wheel::Wheel;
 
 /// The sounds as a person reads them, in the order of [`SOUNDS`].
 pub const NAMES: [&str; 4] = ["Bell", "Chimes", "Wood", "Pulse"];
-
-/// A list of sounds. One that is chosen is heard once.
-#[derive(Debug)]
-pub struct Sounds {
-    /// Opens the list, and shows the name of the chosen one.
-    pub open: gtk::MenuButton,
-    choices: Vec<gtk::CheckButton>,
-    chosen: Rc<Cell<usize>>,
-    is_quiet: Rc<Cell<bool>>,
-}
-
-impl Sounds {
-    fn new(link: &Link) -> Self {
-        let list = gtk::Box::new(Orientation::Vertical, 0);
-        let popover = gtk::Popover::builder()
-            .child(&list)
-            .has_arrow(false)
-            .css_classes(["lines"])
-            .build();
-        let open = gtk::MenuButton::builder()
-            .popover(&popover)
-            .css_classes(["choice"])
-            .build();
-        let (chosen, is_quiet) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(false)));
-        let mut choices: Vec<gtk::CheckButton> = Vec::new();
-        for (at, name) in NAMES.into_iter().enumerate() {
-            let choice = gtk::CheckButton::with_label(&link.session.say(name));
-            choice.set_group(choices.first());
-            let (link, opener) = (link.clone(), open.downgrade());
-            let (chosen, is_quiet) = (Rc::clone(&chosen), Rc::clone(&is_quiet));
-            choice.connect_active_notify(move |choice| {
-                if choice.is_active() {
-                    chosen.set(at);
-                    let name = link.session.say(name);
-                    opener
-                        .upgrade()
-                        .iter()
-                        .for_each(|open| open.set_label(&name));
-                    if !is_quiet.get() {
-                        (link.hear)(SOUNDS[at]);
-                    }
-                }
-            });
-            list.append(&choice);
-            choices.push(choice);
-        }
-        Self {
-            open,
-            choices,
-            chosen,
-            is_quiet,
-        }
-    }
-
-    /// The chosen one, by the name that the book keeps.
-    #[must_use]
-    pub fn chosen(&self) -> &'static str {
-        SOUNDS[self.chosen.get()]
-    }
-
-    /// Choose one in silence.
-    pub fn choose(&self, name: &str) {
-        let at = SOUNDS
-            .iter()
-            .position(|sound| *sound == name)
-            .unwrap_or_default();
-        self.is_quiet.set(true);
-        self.choices[at].set_active(true);
-        self.is_quiet.set(false);
-    }
-}
 
 /// See above.
 #[derive(Debug)]
@@ -106,11 +36,12 @@ pub struct Maker {
     /// The name.
     pub name: gtk::Entry,
     /// The sound.
-    pub sounds: Sounds,
+    pub sounds: Choice,
     /// From Monday on.
     pub days: Vec<gtk::ToggleButton>,
     /// Takes away what is being changed.
     pub remove: gtk::Button,
+    repeat: gtk::Box,
     last: gtk::Box,
 }
 
@@ -124,6 +55,9 @@ fn wheels(all: &[(Wheel, String)]) -> gtk::Overlay {
         .halign(gtk::Align::Center)
         .spacing(8)
         .build();
+    for two in all.windows(2) {
+        two[0].0.lead_to(&two[1].0);
+    }
     for (wheel, word) in all {
         let part = gtk::Box::new(Orientation::Horizontal, 0);
         part.append(wheel);
@@ -143,71 +77,53 @@ fn wheels(all: &[(Wheel, String)]) -> gtk::Overlay {
     over
 }
 
-fn row(word: &str, end: &impl IsA<gtk::Widget>) -> gtk::Box {
-    let row = gtk::Box::builder()
-        .spacing(13)
-        .css_classes(["line"])
+/// A circle for each day of the week.
+fn days(link: &Link) -> (gtk::Box, Vec<gtk::ToggleButton>) {
+    let ring = gtk::Box::builder()
+        .homogeneous(true)
+        .css_classes(["days"])
         .build();
-    let label = line("name");
-    label.set_label(word);
-    label.set_ellipsize(gtk::pango::EllipsizeMode::None);
-    row.append(&label);
-    end.set_hexpand(true);
-    row.append(end);
-    row
+    let days = say::SHORT.iter().zip(say::DAYS).map(|(short, name)| {
+        let day = gtk::ToggleButton::builder()
+            .label(link.session.say(short))
+            .halign(gtk::Align::Center)
+            .css_classes(["round"])
+            .build();
+        ground(&day, false);
+        day.update_property(&[Property::Label(&link.session.say(name))]);
+        ring.append(&day);
+        day
+    });
+    let days = days.collect();
+    (ring, days)
 }
 
 impl Maker {
     /// `parts` are the wheels: how many numbers, the word behind them, and the name for a person
     /// who does not see them. `done` is the symbol of the right button, with its name.
     #[must_use]
-    pub fn new(link: &Link, parts: &[(u32, &str, &str)], done: (Glyph, &str)) -> Rc<Self> {
+    pub fn new(link: &Link, parts: &[(u32, &str, &str)], done: (&str, &str)) -> Rc<Self> {
         let say = |text: &str| link.session.say(text);
         let made = parts.iter().map(|&(count, word, name)| {
             (Wheel::new(count, word.is_empty(), &say(name)), say(word))
         });
         let made: Vec<_> = made.collect();
-        let (leave, right) = (
-            round(Glyph::Cross, &say("Cancel")),
-            round(done.0, &say(done.1)),
-        );
-        right.add_css_class("main");
+        let leave = large("window-close-symbolic", &say("Cancel"), false);
+        let right = large(done.0, &say(done.1), true);
         let deck = Deck::new(leave, &wheels(&made), right);
-        let name = gtk::Entry::builder()
-            .placeholder_text(say("None"))
-            .xalign(1.0)
-            .css_classes(["flat"])
-            .build();
-        name.update_property(&[Property::Label(&say("Name"))]);
-        let sounds = Sounds::new(link);
-        sounds.open.set_halign(gtk::Align::End);
-        let sheet = gtk::Box::builder()
-            .orientation(Orientation::Vertical)
-            .css_classes(["sheet"])
-            .build();
-        sheet.append(&row(&say("Name"), &name));
-        sheet.append(&row(&say("Sound"), &sounds.open));
-        let ring = gtk::Box::builder()
-            .css_classes(["days"])
-            .halign(gtk::Align::End)
-            .build();
-        let days: Vec<_> = (0..7)
-            .map(|day| {
-                let way = gtk::ToggleButton::builder()
-                    .label(say(say::SHORT[day]))
-                    .css_classes(["day"])
-                    .build();
-                way.update_property(&[Property::Label(&say(say::DAYS[day]))]);
-                ring.append(&way);
-                way
-            })
-            .collect();
-        let remove = button(&say("Remove"), "plain");
-        remove.set_halign(gtk::Align::End);
-        let last = gtk::Box::new(Orientation::Vertical, 0);
-        last.append(&ring);
-        last.append(&remove);
-        last.add_css_class("line");
+        let name = field::field(&say("None"), &say("Name"));
+        name.set_width_request(233);
+        let names = NAMES.map(say);
+        let hear = Rc::clone(&link.hear);
+        let sounds = Choice::new(&say("Sound"), &names, 0, move |at| hear(SOUNDS[at]));
+        let (ring, days) = days(link);
+        let repeat = row::line(&say("Repeat"), &ring);
+        let remove = words(&say("Remove"), Weight::Danger);
+        let last = row::line("", &remove);
+        let sheet = row::sheet();
+        sheet.append(&row::line(&say("Name"), &name));
+        sheet.append(&row::line(&say("Sound"), &sounds.button));
+        sheet.append(&repeat);
         sheet.append(&last);
         let all = gtk::Box::builder()
             .orientation(Orientation::Vertical)
@@ -215,22 +131,77 @@ impl Maker {
             .build();
         all.append(&deck.all);
         all.append(&sheet);
-        let wheels = made.into_iter().map(|part| part.0).collect();
-        Rc::new(Self {
+        let maker = Rc::new(Self {
             all,
             deck,
-            wheels,
+            wheels: made.into_iter().map(|part| part.0).collect(),
             name,
             sounds,
             days,
             remove,
+            repeat,
             last,
-        })
+        });
+        let own = Rc::downgrade(&maker);
+        maker
+            .name
+            .connect_activate(move |_| own.upgrade().iter().for_each(|own| own.finish()));
+        maker
     }
 
-    /// Without days, as for a timer.
+    /// Without what only an alarm has: days, and an end.
     pub fn hide_the_days(&self) {
-        self.last.set_visible(false);
+        self.repeat.set_visible(false);
+        self.allow_the_end(false);
+    }
+
+    /// Whether there is something to take away.
+    pub fn allow_the_end(&self, is_there: bool) {
+        self.last.set_visible(is_there);
+    }
+
+    /// Where the window is narrow, the buttons stand below the wheels and the days below their
+    /// name.
+    pub fn turn(&self, is_narrow: bool) {
+        self.deck.turn(is_narrow);
+        let (way, gap) = if is_narrow {
+            (Orientation::Vertical, 0)
+        } else {
+            (Orientation::Horizontal, 13)
+        };
+        self.repeat.set_orientation(way);
+        self.repeat.set_spacing(gap);
+    }
+
+    /// Press the main button, as Return does in the name and on a wheel.
+    pub fn finish(&self) {
+        if self.deck.right.is_sensitive() {
+            self.deck.right.emit_clicked();
+        }
+    }
+
+    /// Whether the keys belong to a wheel.
+    #[must_use]
+    pub fn is_turning(&self) -> bool {
+        self.wheels.iter().any(gtk::prelude::WidgetExt::is_focus)
+    }
+
+    /// A digit that was typed beside the wheels goes to this one.
+    pub fn enter(&self, wheel: usize, digit: u32) {
+        self.wheels[wheel].grab_focus();
+        self.wheels[wheel].enter(digit);
+    }
+
+    /// The chosen sound, by the name that the book keeps.
+    #[must_use]
+    pub fn sound(&self) -> &'static str {
+        SOUNDS[self.sounds.chosen()]
+    }
+
+    /// Choose a sound in silence.
+    pub fn choose(&self, name: &str) {
+        let at = SOUNDS.iter().position(|sound| *sound == name);
+        self.sounds.choose(at.unwrap_or_default());
     }
 
     /// The numbers of the wheels.
@@ -245,7 +216,7 @@ impl Maker {
             wheel.set(*value);
         }
         self.name.set_text(name);
-        self.sounds.choose(sound);
+        self.choose(sound);
         for (day, way) in self.days.iter().enumerate() {
             way.set_active(days.has(day as u8));
         }

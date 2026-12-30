@@ -9,12 +9,13 @@ use std::rc::Rc;
 
 use beonux_clock::book::Ring;
 use beonux_clock::status::clock;
+use beonux_look::button::{words, Weight};
 use gtk::prelude::*;
 use gtk::{gdk, glib, Orientation};
 
 use crate::glyph::{self, Glyph};
 use crate::page::Link;
-use crate::parts::{button, line, note};
+use crate::parts::{line, note};
 use crate::sound::{Sound, ROUNDS};
 
 /// One thing that rings.
@@ -37,10 +38,11 @@ pub struct Card {
     /// The window of the card.
     pub window: gtk::Window,
     link: Link,
-    glyphs: [gtk::DrawingArea; 2],
+    glyphs: [gtk::Widget; 2],
     time: gtk::Label,
     name: gtk::Label,
     hint: gtk::Label,
+    hands: gtk::Box,
     more: gtk::Button,
     stop: gtk::Button,
     calls: RefCell<VecDeque<Call>>,
@@ -83,24 +85,27 @@ impl Card {
     /// A card for these calls, which are at least one.
     #[must_use]
     pub fn new(app: &gtk::Application, link: Link, calls: Vec<Call>) -> Rc<Self> {
-        let glyphs = [Glyph::Alarm, Glyph::Hourglass].map(|one| glyph::new(one, 29));
+        let glyphs = [Glyph::Alarm, Glyph::Timer].map(|one| glyph::new(one, 29));
         let (time, name, hint) = (line("large"), line("title"), note(""));
         for label in [&time, &name] {
             label.set_halign(gtk::Align::Center);
         }
         hint.set_halign(gtk::Align::Center);
         hint.set_justify(gtk::Justification::Center);
-        let (more, stop) = (button("", "main"), button("", "plain"));
+        let (more, stop) = (words("", Weight::Plain), words("", Weight::Plain));
         let hands = gtk::Box::builder().spacing(13).homogeneous(true).build();
-        hands.append(&more);
         hands.append(&stop);
+        hands.append(&more);
         let all = gtk::Box::builder()
             .orientation(Orientation::Vertical)
             .css_classes(["ringing"])
             .width_request(476)
             .height_request(294)
             .build();
-        glyphs.iter().for_each(|glyph| all.append(glyph));
+        for glyph in &glyphs {
+            glyph.add_css_class("symbol");
+            all.append(glyph);
+        }
         for part in [
             time.upcast_ref::<gtk::Widget>(),
             name.upcast_ref(),
@@ -124,6 +129,7 @@ impl Card {
             time,
             name,
             hint,
+            hands,
             more,
             stop,
             calls: RefCell::new(calls.into()),
@@ -233,48 +239,68 @@ impl Card {
         let Some(call) = calls.front() else {
             return;
         };
-        let say = |text: &str| self.link.session.say(text);
-        let is_late = call.sound.is_none();
         self.glyphs[0].set_visible(!call.is_timer);
         self.glyphs[1].set_visible(call.is_timer);
+        let name = self.say(&call.name, call);
         self.time.set_label(&call.time);
-        let none = if call.is_timer {
-            "The time is up"
-        } else {
-            "Alarm"
-        };
-        let name = if call.name.is_empty() {
-            say(none)
-        } else {
-            call.name.clone()
-        };
         self.name.set_label(&name);
-        self.more.set_label(&say(if call.is_timer {
-            "One minute more"
-        } else {
-            "9 minutes more"
-        }));
-        self.more.set_visible(!is_late);
-        self.stop
-            .set_label(&say(if is_late { "Close" } else { "Stop" }));
-        self.hint.set_label(&say(match (call.is_timer, is_late) {
-            (_, true) => "It could not ring: the computer was off or asleep.",
-            (true, _) => "Escape stops it.",
-            _ => "Any key gives you 9 minutes more. Escape stops it.",
-        }));
         let spoken = format!("{} {name}", call.time);
         self.window
             .update_property(&[gtk::accessible::Property::Label(&spoken)]);
+        self.offer(call);
+        self.sound(call);
+    }
+
+    /// What the person wrote, or what it is.
+    fn say(&self, name: &str, call: &Call) -> String {
+        let say = |text: &str| self.link.session.say(text);
+        match (name.is_empty(), call.is_timer) {
+            (false, _) => name.to_owned(),
+            (_, true) => say("The time is up"),
+            _ => say("Alarm"),
+        }
+    }
+
+    /// What can be done about it. Most people want a little more sleep, and an end to a timer.
+    fn offer(&self, call: &Call) {
+        let say = |text: &str| self.link.session.say(text);
+        let (more, stop, hint) = match (call.is_timer, call.sound.is_none()) {
+            (_, true) => (
+                "",
+                "Close",
+                "It could not ring: the computer was off or asleep.",
+            ),
+            (true, _) => ("One minute more", "Stop", "Escape stops it."),
+            _ => (
+                "9 minutes more",
+                "Stop",
+                "Any key gives you 9 minutes more. Escape stops it.",
+            ),
+        };
+        self.more.set_visible(!more.is_empty());
+        self.more.set_label(&say(more));
+        self.stop.set_label(&say(stop));
+        self.hint.set_label(&say(hint));
+        if self.is_alarm() {
+            self.lead(&self.more, &self.stop);
+        } else {
+            self.lead(&self.stop, &self.more);
+        }
+    }
+
+    /// The main button has the accent and the keys, and it is the last one.
+    fn lead(&self, main: &gtk::Button, other: &gtk::Button) {
+        main.set_css_classes(&["main"]);
+        other.set_css_classes(&["plain"]);
+        self.hands.reorder_child_after(main, Some(other));
+        main.grab_focus();
+    }
+
+    fn sound(&self, call: &Call) {
         let setup = &self.link.session.setup;
         let sound = call.sound.as_deref();
         self.sound
             .replace(sound.map(|sound| Sound::new(&setup.player, &setup.folder, sound, ROUNDS)));
-        let first = if is_late || call.is_timer {
-            &self.stop
-        } else {
-            &self.more
-        };
-        first.grab_focus();
     }
 
     /// What rings, and what waits.

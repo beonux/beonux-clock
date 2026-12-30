@@ -13,9 +13,9 @@ use gtk::prelude::*;
 use crate::parts::{ink, theme};
 
 /// The middle of the line is so far from the middle of the ring.
-const RADIUS: f64 = 34.0;
+const RADIUS: f64 = 26.0;
 /// How thick the line is.
-const LINE: f64 = 5.0;
+const LINE: f64 = 3.0;
 
 /// The ring.
 #[derive(Clone, Debug)]

@@ -24,7 +24,7 @@ impl Deck {
     #[must_use]
     pub fn new(left: gtk::Button, middle: &impl IsA<gtk::Widget>, right: gtk::Button) -> Self {
         let all = gtk::Grid::builder()
-            .row_spacing(21)
+            .row_spacing(13)
             .css_classes(["deck"])
             .build();
         for button in [&left, &right] {

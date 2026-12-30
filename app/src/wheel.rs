@@ -19,8 +19,12 @@ use crate::parts::theme;
 pub const ROW: f64 = 34.0;
 /// How large the wheel is, from its middle to its edge.
 const RADIUS: f64 = 89.0;
-/// So many numbers can be seen above and below the chosen one.
+/// So much of it can be seen: five numbers, and not those at the edge that nobody can read.
+const HEIGHT: i32 = 144;
+/// So many numbers above and below the chosen one come into view while it turns.
 const MOST: i64 = 3;
+/// So far from its word does a number end.
+const NEAR: f64 = 8.0;
 /// What a finger moves by less than this is a press.
 const PRESS: f64 = 5.0;
 
@@ -43,8 +47,10 @@ mod imp {
         pub(super) rest: Cell<f64>,
         /// The chosen number when a finger came.
         pub(super) begun: Cell<u32>,
-        /// What was typed so far.
-        pub(super) typed: Cell<u32>,
+        /// What was typed so far, while another digit can follow.
+        pub(super) typed: Cell<Option<u32>>,
+        /// The wheel that gets the keys when nothing more can follow here.
+        pub(super) next: glib::WeakRef<super::Wheel>,
         pub(super) turns: Cell<bool>,
         pub(super) heard: RefCell<Vec<Heard>>,
     }
@@ -61,7 +67,7 @@ mod imp {
         fn measure(&self, way: gtk::Orientation, _: i32) -> (i32, i32, i32, i32) {
             let size = match way {
                 gtk::Orientation::Horizontal => 55,
-                _ => (2.0 * RADIUS) as i32,
+                _ => HEIGHT,
             };
             (size, size, -1, -1)
         }
@@ -237,7 +243,7 @@ impl Wheel {
         });
         self.add_controller(keys);
         // Whoever comes back begins a new number.
-        self.connect_has_focus_notify(|own| own.imp().typed.set(0));
+        self.connect_has_focus_notify(|own| own.imp().typed.set(None));
     }
 
     /// A finger has moved the wheel so many pixels down since it came.
@@ -279,28 +285,47 @@ impl Wheel {
                 return key
                     .to_unicode()
                     .and_then(|sign| sign.to_digit(10))
-                    .is_some_and(|digit| self.enter(digit))
+                    .map(|digit| self.enter(digit))
+                    .is_some()
             }
         }
         true
     }
 
+    /// When this wheel has all its digits, that one takes the next.
+    pub fn lead_to(&self, next: &Self) {
+        self.imp().next.set(Some(next));
+    }
+
     /// A digit follows the one before, as long as there is such a number.
-    fn enter(&self, digit: u32) -> bool {
-        let own = self.imp();
-        let long = own.typed.get() * 10 + digit;
-        let value = if long < own.count.get() { long } else { digit };
-        own.typed.set(value);
+    pub fn enter(&self, digit: u32) {
+        let (own, count) = (self.imp(), self.imp().count.get());
+        let long = own.typed.get().map(|before| before * 10 + digit);
+        let long = long.filter(|long| *long < count);
+        let value = long.unwrap_or(digit);
+        let can_follow = long.is_none() && digit * 10 < count;
+        own.typed.set(can_follow.then_some(value));
         self.set(value);
-        true
+        if !can_follow {
+            own.next.upgrade().iter().for_each(|next| {
+                next.grab_focus();
+            });
+        }
+    }
+
+    /// Where the numbers end: in the middle, or near the word that follows them.
+    fn end(&self, width: f64) -> f64 {
+        let whole = f64::from(self.width());
+        if self.imp().is_wide.get() {
+            (whole + width) / 2.0
+        } else {
+            whole - NEAR
+        }
     }
 
     fn paint(&self, snapshot: &gtk::Snapshot) {
         let own = self.imp();
-        let (across, middle) = (
-            f64::from(self.width()) / 2.0,
-            f64::from(self.height()) / 2.0,
-        );
+        let middle = f64::from(self.height()) / 2.0;
         let quiet = gdk::RGBA::parse(theme(self).quiet).unwrap_or(self.color());
         for steps in -MOST..=MOST {
             let far = steps as f64 + own.rest.get().clamp(-(MOST as f64), MOST as f64);
@@ -315,12 +340,12 @@ impl Wheel {
             let (width, height) = layout.pixel_size();
             let colour = if far.abs() < 0.5 { self.color() } else { quiet };
             snapshot.save();
-            snapshot.translate(&graphene::Point::new(across as f32, (middle + down) as f32));
-            snapshot.scale(1.0, high as f32);
             snapshot.translate(&graphene::Point::new(
-                -width as f32 / 2.0,
-                -height as f32 / 2.0,
+                self.end(width.into()) as f32,
+                (middle + down) as f32,
             ));
+            snapshot.scale(1.0, high as f32);
+            snapshot.translate(&graphene::Point::new(-width as f32, -height as f32 / 2.0));
             snapshot.append_layout(&layout, &colour);
             snapshot.restore();
         }

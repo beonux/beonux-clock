@@ -260,7 +260,8 @@ fn draw(widget: &(impl IsA<gtk::Widget> + IsA<gtk::Native>), file: &Path) {
     let paintable = gtk::WidgetPaintable::new(Some(widget));
     let draw = || {
         let snapshot = gtk::Snapshot::new();
-        snapshot.scale(2.0, 2.0);
+        // Every symbol is a drawing, so that it is sharp at each scale.
+        snapshot.scale(4.0, 4.0);
         paintable.snapshot(&snapshot, widget.width().into(), widget.height().into());
         snapshot.to_node()
     };

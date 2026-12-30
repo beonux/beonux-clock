@@ -4,11 +4,11 @@
 //! The frame of the window: the four ways beside the page, or below it where the window is
 //! narrow.
 
-use gtk::accessible::Property;
 use gtk::prelude::*;
 use gtk::Orientation;
 
 use beonux_look::menu::{self, Line};
+use beonux_look::way::{self, Way};
 use beonux_texts::Language;
 
 use crate::glyph::{self, Glyph};
@@ -16,13 +16,16 @@ use crate::parts::line;
 
 /// The pages: the name for the action, the name to read, and the symbol.
 pub const WAYS: [(&str, &str, Glyph); 4] = [
-    ("world", "World", Glyph::Globe),
+    ("world", "World", Glyph::World),
     ("alarms", "Alarms", Glyph::Alarm),
     ("stopwatch", "Stopwatch", Glyph::Watch),
-    ("timers", "Timers", Glyph::Hourglass),
+    ("timers", "Timers", Glyph::Timer),
 ];
 /// Below this width the ways go to the lower edge, near the thumb.
 pub const NARROW: i32 = 620;
+
+/// Makes a way from its symbol and its name.
+type Make = fn(&gtk::Widget, &str) -> Way;
 
 /// The widgets around the pages.
 #[derive(Debug)]
@@ -63,89 +66,77 @@ fn menu(language: &Language) -> gtk::MenuButton {
     )
 }
 
-fn way(at: usize, language: &Language, is_tab: bool) -> (gtk::ToggleButton, gtk::Box) {
-    let (page, name, glyph) = WAYS[at];
-    let name = language.say(name);
-    let parts = gtk::Box::new(Orientation::Horizontal, 13);
-    let symbol = glyph::new(glyph, 18);
-    if is_tab {
-        parts.set_orientation(Orientation::Vertical);
-        parts.set_spacing(0);
-        let pill = gtk::Box::builder()
-            .halign(gtk::Align::Center)
-            .css_classes(["pill"])
-            .build();
-        symbol.set_hexpand(true);
-        pill.append(&symbol);
-        pill.set_size_request(68, 34);
-        parts.append(&pill);
-    } else {
-        parts.append(&symbol);
-    }
-    let word = line("name");
-    word.set_label(&name);
-    word.set_xalign(if is_tab { 0.5 } else { 0.0 });
-    word.set_hexpand(true);
-    parts.append(&word);
-    let way = gtk::ToggleButton::builder()
-        .child(&parts)
-        // After a click the keys still belong to the page.
-        .focus_on_click(false)
-        .css_classes([if is_tab { "tab" } else { "way" }])
+/// The four ways, with the action that opens each page.
+fn ways(language: &Language, into: &gtk::Box, size: i32, make: Make) -> Vec<Way> {
+    let ways = WAYS.map(|(page, name, glyph)| {
+        let way = make(&glyph::new(glyph, size), &language.say(name));
+        way.button
+            .set_detailed_action_name(&format!("win.page::{page}"));
+        into.append(&way.button);
+        way
+    });
+    ways.into()
+}
+
+/// The ways beside the page, below the menu.
+fn side(language: &Language) -> gtk::Box {
+    let side = gtk::Box::builder()
+        .orientation(Orientation::Vertical)
+        .css_classes(["side"])
         .build();
-    way.set_detailed_action_name(&format!("win.page::{page}"));
-    way.update_property(&[Property::Label(&name)]);
-    (way, parts)
+    side.set_size_request(182, -1);
+    // Its words want all the room of a way, and not more of the window.
+    side.set_hexpand(false);
+    let first = gtk::Box::builder().css_classes(["first"]).build();
+    first.append(&menu(language));
+    side.append(&gtk::WindowHandle::builder().child(&first).build());
+    side
+}
+
+/// Says that a change could not be kept.
+fn trouble(language: &Language) -> gtk::Label {
+    let trouble = line("trouble");
+    trouble.set_label(&language.say("The last change could not be kept on this computer."));
+    trouble.set_wrap(true);
+    trouble.set_visible(false);
+    trouble
+}
+
+/// Without this no window could get narrower than what stands beside each other in it, and it
+/// would never hear that it is narrow.
+fn room(base: &gtk::Box) -> gtk::ScrolledWindow {
+    gtk::ScrolledWindow::builder()
+        .child(base)
+        .hscrollbar_policy(gtk::PolicyType::External)
+        .vscrollbar_policy(gtk::PolicyType::Never)
+        .min_content_width(360)
+        .build()
 }
 
 impl Frame {
     /// Without pages.
     #[must_use]
     pub fn new(language: &Language) -> Self {
-        let side = gtk::Box::builder()
-            .orientation(Orientation::Vertical)
-            .css_classes(["side"])
-            .build();
-        side.set_size_request(182, -1);
-        // Its words want all the room of a way, and not more of the window.
-        side.set_hexpand(false);
-        let first = gtk::Box::builder().css_classes(["first"]).build();
-        first.append(&menu(language));
-        side.append(&gtk::WindowHandle::builder().child(&first).build());
+        let side = side(language);
         let tabs = gtk::Box::builder()
             .homogeneous(true)
             .css_classes(["tabs"])
             .build();
         let left = line("left");
         left.set_ellipsize(gtk::pango::EllipsizeMode::None);
-        let ways = [false, true].map(|is_tab| {
-            let ways = (0..WAYS.len()).map(|at| {
-                let (way, parts) = way(at, language, is_tab);
-                if !is_tab && WAYS[at].0 == "timers" {
-                    parts.append(&left);
-                }
-                if is_tab { &tabs } else { &side }.append(&way);
-                way
-            });
-            ways.collect::<Vec<_>>()
-        });
+        let beside = ways(language, &side, 18, way::side);
+        beside[WAYS.len() - 1].parts.append(&left);
+        let below = ways(language, &tabs, 21, way::tab);
         let pages = gtk::Stack::builder().hexpand(true).vexpand(true).build();
         let upper = gtk::Box::builder().css_classes(["upper"]).build();
         upper.append(&menu(language));
         let top = gtk::WindowHandle::builder().child(&upper).build();
-        let trouble = line("trouble");
-        trouble.set_label(&language.say("The last change could not be kept on this computer."));
-        trouble.set_wrap(true);
-        trouble.set_visible(false);
+        let trouble = trouble(language);
         let right = gtk::Box::new(Orientation::Vertical, 0);
-        for part in [
-            top.upcast_ref::<gtk::Widget>(),
-            trouble.upcast_ref(),
-            pages.upcast_ref(),
-            tabs.upcast_ref(),
-        ] {
-            right.append(part);
-        }
+        right.append(&top);
+        right.append(&trouble);
+        right.append(&pages);
+        right.append(&tabs);
         let base = gtk::Box::new(Orientation::Horizontal, 0);
         base.append(&side);
         base.append(&right);
@@ -153,20 +144,13 @@ impl Frame {
             .can_target(false)
             .accessible_role(gtk::AccessibleRole::Presentation)
             .build();
-        // Without this no window could get narrower than what stands beside each other in it, and
-        // it would never hear that it is narrow.
-        let room = gtk::ScrolledWindow::builder()
-            .child(&base)
-            .hscrollbar_policy(gtk::PolicyType::External)
-            .vscrollbar_policy(gtk::PolicyType::Never)
-            .min_content_width(360)
-            .build();
-        let all = gtk::Overlay::builder().child(&room).build();
+        let all = gtk::Overlay::builder().child(&room(&base)).build();
         all.add_overlay(&ruler);
+        let buttons = |ways: Vec<Way>| ways.into_iter().map(|way| way.button).collect();
         Self {
             all,
             pages,
-            ways,
+            ways: [buttons(beside), buttons(below)],
             ruler,
             trouble,
             side,

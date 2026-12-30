@@ -124,8 +124,9 @@ pub fn unkept() {
     let file = stage.folder.join("state/clock.txt");
     std::fs::remove_file(&file).unwrap();
     std::fs::create_dir_all(file.join("in the way")).unwrap();
-    window.alarms.head.field.set_text("7:00");
-    window.alarms.head.field.emit_activate();
+    window.alarms.enter(7);
+    window.alarms.maker.wheels[1].set(0);
+    window.alarms.maker.finish();
     assert!(says(&window.frame.all, told) && says(&window.alarms.all, "07:00"));
     // A clock that could not read it writes nothing over it later.
     let setup = stage.clock.session.setup.clone();

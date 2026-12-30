@@ -9,16 +9,16 @@ use std::rc::Rc;
 use beonux_clock::alarm::{first, Alarm, Days};
 use beonux_clock::book::SOUND;
 use beonux_clock::status::clock;
-use beonux_clock::words::time;
 use beonux_clock::zone::Zone;
+use beonux_look::button::{round, words, Weight};
+use beonux_look::row::part;
 use gtk::accessible::Property;
 use gtk::prelude::*;
 use gtk::Orientation;
 
 use super::{Link, Quiet};
-use crate::glyph::Glyph;
 use crate::maker::Maker;
-use crate::parts::{button, clear, entry, heading, note, page, Entry, Head};
+use crate::parts::{clear, entry, head, note, page, Entry};
 use crate::say;
 
 /// What a button does with the page.
@@ -37,8 +37,8 @@ struct Row {
 pub struct Alarms {
     /// All of it.
     pub all: gtk::Box,
-    /// The name of the page, the field for a time, and the plus.
-    pub head: Head,
+    /// Opens the wheels for a new alarm.
+    pub plus: gtk::Button,
     /// Sets a new alarm, or changes one.
     pub maker: Rc<Maker>,
     link: Link,
@@ -65,16 +65,13 @@ impl Alarms {
     #[must_use]
     pub fn new(link: Link) -> Rc<Self> {
         let say = |text: &str| link.session.say(text);
-        let head = Head::new(
-            &say("Alarms"),
-            &say("Such as 7:30 Get up"),
-            &say("New alarm"),
-        );
+        let head = head(&say("Alarms"));
+        let plus = round("list-add-symbolic", &say("New alarm"));
+        head.append(&plus);
         let parts = [(24, "", "Hours"), (60, "", "Minutes")];
-        let maker = Maker::new(&link, &parts, (Glyph::Tick, "Done"));
+        let maker = Maker::new(&link, &parts, ("emblem-ok-symbolic", "Done"));
         maker.all.set_visible(false);
-        let (next, change) = (entry(), button(&say("Change"), "plain"));
-        change.set_valign(gtk::Align::Center);
+        let (next, change) = (entry(), words(&say("Change"), Weight::Plain));
         let first = gtk::Box::builder().spacing(13).css_classes(["row"]).build();
         first.append(&next.all);
         first.append(&change);
@@ -82,12 +79,12 @@ impl Alarms {
             "After a restart, alarms ring once you have signed in.",
         ));
         let (others, rows) = (
-            heading(&say("All alarms")),
+            part(&say("All alarms")),
             gtk::Box::new(Orientation::Vertical, 0),
         );
         let below = gtk::Box::new(Orientation::Vertical, 0);
         let list = gtk::Box::new(Orientation::Vertical, 0);
-        list.append(&heading(&say("Next alarm")));
+        list.append(&part(&say("Next alarm")));
         list.append(&first);
         list.append(&others);
         list.append(&rows);
@@ -96,7 +93,7 @@ impl Alarms {
         below.append(&list);
         let alarms = Rc::new(Self {
             all: page(&head, &below),
-            head,
+            plus,
             maker,
             link,
             next,
@@ -115,7 +112,7 @@ impl Alarms {
 
     fn listen(self: &Rc<Self>) {
         let deeds: [(&gtk::Button, Deed); 5] = [
-            (&self.head.plus, |own| own.begin(None)),
+            (&self.plus, |own| own.begin(None)),
             (&self.change, |own| own.begin(own.first())),
             (&self.maker.deck.left, |own| own.open_the_wheels(false)),
             (&self.maker.deck.right, |own| own.finish()),
@@ -125,10 +122,6 @@ impl Alarms {
             let own = Rc::downgrade(self);
             button.connect_clicked(move |_| own.upgrade().iter().for_each(deed));
         }
-        let own = Rc::downgrade(self);
-        self.head
-            .field
-            .connect_activate(move |_| own.upgrade().iter().for_each(|own| own.take()));
     }
 
     /// The number of the alarm that rings first.
@@ -142,6 +135,7 @@ impl Alarms {
     fn open_the_wheels(&self, is_open: bool) {
         self.maker.all.set_visible(is_open);
         self.list.set_visible(!is_open);
+        self.plus.set_visible(!is_open);
     }
 
     /// Go back to the list. Says whether the wheels were there.
@@ -157,7 +151,7 @@ impl Alarms {
         let mut book = session.book();
         let there = id.and_then(|id| book.alarm(id).cloned());
         self.open.set(there.as_ref().map(|alarm| alarm.id));
-        self.maker.remove.set_visible(there.is_some());
+        self.maker.allow_the_end(there.is_some());
         if let Some(alarm) = there {
             self.maker
                 .show(&wheels(alarm.minute), &alarm.name, &alarm.sound, alarm.days);
@@ -170,16 +164,20 @@ impl Alarms {
         self.maker.wheels[0].grab_focus();
     }
 
+    /// A digit begins the time of a new alarm.
+    pub fn enter(self: &Rc<Self>, digit: u32) {
+        if !self.maker.all.is_visible() {
+            self.begin(None);
+        }
+        self.maker.enter(0, digit);
+    }
+
     /// Set the alarm that the wheels show.
     fn finish(&self) {
         let (maker, id) = (&self.maker, self.open.get());
         let time = maker.time();
         let minute = (time[0] * 60 + time[1]) as u16;
-        let (name, sound, days) = (
-            maker.name.text(),
-            maker.sounds.chosen(),
-            maker.chosen_days(),
-        );
+        let (name, sound, days) = (maker.name.text(), maker.sound(), maker.chosen_days());
         self.open_the_wheels(false);
         self.link.change(|book, _| {
             let id = id.or_else(|| book.add_alarm(minute, ""));
@@ -200,18 +198,6 @@ impl Alarms {
         self.open_the_wheels(false);
         let id = self.open.take().unwrap_or_default();
         self.link.change(|book, _| book.remove(id));
-    }
-
-    /// Set the alarm that was typed.
-    fn take(&self) {
-        let Some((minute, name)) = time(&self.head.field.text()) else {
-            self.head.refuse();
-            return;
-        };
-        self.link.change(|book, _| {
-            book.add_alarm(minute, &name);
-        });
-        self.head.field.set_text("");
     }
 
     /// Show every alarm, the earliest of the day first.

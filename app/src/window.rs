@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use beonux_clock::book::Ring;
 use beonux_clock::timer::{sort, State};
+use gtk::gdk::{Key, ModifierType};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
@@ -232,51 +233,68 @@ impl Window {
     }
 
     /// The keys that no field and no button took.
-    fn press(&self, key: gtk::gdk::Key, state: gtk::gdk::ModifierType) -> bool {
-        use gtk::gdk::Key;
-        if state.contains(gtk::gdk::ModifierType::CONTROL_MASK) {
-            match key {
-                Key::_1 => self.go(WAYS[0].0),
-                Key::_2 => self.go(WAYS[1].0),
-                Key::_3 => self.go(WAYS[2].0),
-                Key::_4 => self.go(WAYS[3].0),
-                Key::n => self.begin("alarms"),
-                Key::t => self.begin("timers"),
-                Key::w | Key::q => self.window.close(),
-                _ => return false,
-            }
-            return true;
+    fn press(&self, key: Key, state: ModifierType) -> bool {
+        if state.contains(ModifierType::CONTROL_MASK) {
+            return self.command(key);
         }
         match (self.frame.page().as_str(), key) {
             ("stopwatch", Key::space) => self.watch.toggle(),
             ("stopwatch", Key::l | Key::L) => self.watch.mark(),
             ("alarms", Key::Escape) => return self.alarms.leave(),
-            _ => return self.type_on(key),
+            (page, Key::Return | Key::KP_Enter) => return self.finish(page),
+            (page, _) => return self.type_on(page, key),
         }
         true
     }
 
-    /// The field of the page that is open, if it can be seen.
-    fn field(&self) -> Option<&gtk::Entry> {
-        let field = match self.frame.page().as_str() {
-            "world" => &self.world.head.field,
-            "alarms" => &self.alarms.head.field,
-            "timers" => &self.timers.head.field,
-            _ => return None,
-        };
-        Some(field).filter(|field| WidgetExt::is_visible(*field))
+    /// The keys that work on every page.
+    fn command(&self, key: Key) -> bool {
+        let pages = [Key::_1, Key::_2, Key::_3, Key::_4];
+        if let Some(at) = pages.iter().position(|page| *page == key) {
+            self.go(WAYS[at].0);
+            return true;
+        }
+        match key {
+            Key::n => self.begin("alarms"),
+            Key::t => self.begin("timers"),
+            Key::w | Key::q => self.window.close(),
+            _ => return false,
+        }
+        true
     }
 
-    /// Whoever begins to type needs no click into the field first. It does not take the keys by
-    /// itself: on a tablet that would open the keyboard on the screen each time.
-    fn type_on(&self, key: gtk::gdk::Key) -> bool {
-        let letter = key.to_unicode().filter(|letter| letter.is_alphanumeric());
-        let (Some(letter), Some(field)) = (letter, self.field()) else {
+    /// Return on a wheel does what the main button does.
+    fn finish(&self, page: &str) -> bool {
+        let maker = if page == "alarms" {
+            &self.alarms.maker
+        } else {
+            &self.timers.maker
+        };
+        let is_turning = maker.is_turning();
+        if is_turning {
+            maker.finish();
+        }
+        is_turning
+    }
+
+    /// Whoever begins to type needs no click first: a letter goes to the field for a city, and a
+    /// digit to the wheels. Neither takes the keys by itself: on a tablet a field would open the
+    /// keyboard on the screen each time.
+    fn type_on(&self, page: &str, key: Key) -> bool {
+        let Some(sign) = key.to_unicode().filter(|sign| sign.is_alphanumeric()) else {
             return false;
         };
-        field.grab_focus();
-        field.set_text(&letter.to_string());
-        field.set_position(-1);
+        match (page, sign.to_digit(10)) {
+            ("world", _) => {
+                let field = &self.world.field;
+                field.grab_focus();
+                field.set_text(&sign.to_string());
+                field.set_position(-1);
+            }
+            ("alarms", Some(digit)) => self.alarms.enter(digit),
+            ("timers", Some(digit)) => self.timers.maker.enter(1, digit),
+            _ => return false,
+        }
         true
     }
 
@@ -315,17 +333,9 @@ impl Window {
     fn turn(&self, is_narrow: bool) {
         self.frame.turn(is_narrow);
         self.world.turn(is_narrow);
-        for deck in [
-            &self.watch.deck,
-            &self.alarms.maker.deck,
-            &self.timers.maker.deck,
-        ] {
-            deck.turn(is_narrow);
-        }
-        self.world.head.turn(is_narrow, true);
-        for head in [&self.alarms.head, &self.timers.head] {
-            head.turn(is_narrow, false);
-        }
+        self.watch.deck.turn(is_narrow);
+        self.alarms.maker.turn(is_narrow);
+        self.timers.maker.turn(is_narrow);
         if is_narrow {
             self.window.add_css_class("narrow");
         } else {
@@ -387,7 +397,7 @@ mod tests {
             .filter(|size| !own.contains(size))
             .collect();
         assert_eq!(odd, [""; 0]);
-        assert!(STYLE.matches("px").count() > 100, "the sheet is read");
+        assert!(STYLE.matches("px").count() > 50, "the sheet is read");
         // Each step is the one before times the golden ratio, to the nearest whole.
         let golden = (1.0 + 5.0_f64.sqrt()) / 2.0;
         for (small, large) in [(29.0, 47.0), (47.0, 76.0), (89.0, 144.0)] {

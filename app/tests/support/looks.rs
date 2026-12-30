@@ -48,6 +48,18 @@ pub fn tour() {
         );
         shoot(&window.window, page);
     }
+    window.go("world");
+    press(&window.world.all, "Tokyo");
+    shoot(&window.window, "world-open");
+    window.world.field.set_text("s");
+    let offers = || {
+        let all = seen(&window.world.field).into_iter();
+        let mut all = all.filter_map(|one| one.downcast::<gtk::Popover>().ok());
+        all.next()
+    };
+    until("cities are offered", || offers().is_some());
+    shoot(&offers().unwrap(), "offers");
+    window.world.field.set_text("");
     window.go("alarms");
     press(&window.alarms.all, "Change");
     shoot(&window.window, "alarms-change");
@@ -101,6 +113,10 @@ pub fn narrow() {
             assert_that_all_fits(&window.window, page);
             shoot(&window.window, &format!("narrow-{}-{page}", &locale[..2]));
         }
+        press(&window.timers.all, "Tea, 5 min");
+        super::stage::for_a_while(std::time::Duration::from_millis(100));
+        assert_that_all_fits(&window.window, "a timer that is open");
+        shoot(&window.window, &format!("narrow-{}-open", &locale[..2]));
         window.begin("alarms");
         super::stage::for_a_while(std::time::Duration::from_millis(100));
         assert_that_all_fits(&window.window, "wheels");
@@ -132,25 +148,36 @@ pub fn recent() {
     super::stage::for_a_while(std::time::Duration::from_millis(100));
     assert_that_all_fits(&window.window, "recent");
     shoot(&window.window, "narrow-recent");
+    // What a press on a line offers has room there too.
+    press(&window.timers.all, "Tea, 5 min");
+    super::stage::for_a_while(std::time::Duration::from_millis(100));
+    assert_that_all_fits(&window.window, "remove");
+    shoot(&window.window, "narrow-remove");
 }
 
-/// Everything that takes a press, and is 44 wide and high.
-fn assert_for_a_finger(root: &impl IsA<gtk::Widget>, place: &str) -> usize {
-    let mut count = 0;
-    for widget in seen(root) {
-        let is_pressed = widget.is::<gtk::Button>()
+/// Everything that takes a press.
+fn pressed(root: &impl IsA<gtk::Widget>) -> Vec<gtk::Widget> {
+    let is_pressed = |widget: &gtk::Widget| {
+        widget.is::<gtk::Button>()
             || widget.is::<gtk::Switch>()
             || widget.is::<gtk::Entry>()
-            || widget.is::<gtk::CheckButton>()
-            || widget.is::<beonux_clock_app::wheel::Wheel>();
-        if is_pressed {
-            let size = widget.compute_bounds(&widget).unwrap();
-            let is_enough = size.width() >= 44.0 && size.height() >= 44.0;
-            assert!(is_enough, "{place}: {:?} {size:?}", texts(&widget));
-            count += 1;
-        }
+            || widget.is::<beonux_clock_app::wheel::Wheel>()
+    };
+    seen(root).into_iter().filter(is_pressed).collect()
+}
+
+/// It is 44 wide and high, each one.
+fn assert_for_a_finger(root: &impl IsA<gtk::Widget>, place: &str) -> usize {
+    until("everything has its place", || {
+        pressed(root).iter().all(|widget| widget.width() > 0)
+    });
+    let all = pressed(root);
+    for widget in &all {
+        let size = widget.compute_bounds(widget).unwrap();
+        let is_enough = size.width() >= 44.0 && size.height() >= 44.0;
+        assert!(is_enough, "{place}: {:?} {size:?}", texts(widget));
     }
-    count
+    all.len()
 }
 
 pub fn finger() {
@@ -185,4 +212,28 @@ pub fn finger() {
     list.popdown();
     stage.pass(22 * 3600 + 48 * 60);
     assert_eq!(assert_for_a_finger(&stage.card().window, "card"), 2);
+}
+
+/// A picture made of pixels is not sharp on every screen. What this theme lacks is no fault here.
+pub fn symbols() {
+    let stage = Stage::with("symbols", "en_GB.UTF-8", drawn);
+    let window = stage.usual("world");
+    let theme = gtk::IconTheme::for_display(&WidgetExt::display(&window.window));
+    let mut names = Vec::new();
+    for page in PAGES {
+        window.go(page);
+        super::stage::for_a_while(std::time::Duration::from_millis(50));
+        let all = seen(&window.window).into_iter();
+        let all = all.filter_map(|one| one.downcast::<gtk::Image>().ok());
+        names.extend(all.filter_map(|image| image.icon_name()));
+    }
+    assert!(names.len() > 10, "{names:?}");
+    for name in names {
+        assert!(name.ends_with("-symbolic"), "{name}");
+        let (size, way) = (21, gtk::TextDirection::Ltr);
+        let found = theme.lookup_icon(&name, &[], size, 1, way, gtk::IconLookupFlags::empty());
+        let place = found.file().map(|file| file.uri().to_string());
+        let place = place.filter(|_| theme.has_icon(&name));
+        assert!(place.is_none_or(|place| place.ends_with(".svg")), "{name}");
+    }
 }

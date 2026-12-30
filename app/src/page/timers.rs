@@ -10,20 +10,23 @@ use beonux_clock::alarm::Days;
 use beonux_clock::book::Recent;
 use beonux_clock::timer::{sort, State, Timer, SOUND};
 use beonux_clock::watch::minutes;
-use beonux_clock::words::length;
+use beonux_look::button::{change, words, Weight};
+use beonux_look::row::part;
 use gtk::accessible::Property;
 use gtk::prelude::*;
 use gtk::Orientation;
 
 use super::dial::Dial;
 use super::Link;
-use crate::glyph::{round, Glyph};
 use crate::maker::Maker;
-use crate::parts::{button, clear, entry, heading, page, Entry, Head};
+use crate::parts::{ball, clear, entry, head, page, Entry};
 use crate::say;
 
 /// The lengths that are offered to a person who has not started a timer yet, in minutes.
 pub const READY: [u32; 3] = [5, 10, 30];
+/// The symbols of the round buttons.
+const START: &str = "media-playback-start-symbolic";
+const PAUSE: &str = "media-playback-pause-symbolic";
 /// What the wheels show at first, in hours, minutes and seconds.
 const FIRST: [u32; 3] = [0, 5, 0];
 
@@ -51,8 +54,6 @@ struct Line {
 pub struct Timers {
     /// All of it.
     pub all: gtk::Box,
-    /// The name of the page, and the field for a length.
-    pub head: Head,
     /// The wheels.
     pub maker: Rc<Maker>,
     link: Link,
@@ -74,21 +75,17 @@ impl Timers {
     #[must_use]
     pub fn new(link: Link) -> Rc<Self> {
         let session = Rc::clone(&link.session);
-        let head = Head::new(
-            &session.say("Timers"),
-            &session.say("Such as 10 min tea"),
-            "",
-        );
+        let head = head(&session.say("Timers"));
         let parts = [
             (24, "hours", "Hours"),
             (60, "min", "Minutes"),
             (60, "sec", "Seconds"),
         ];
-        let maker = Maker::new(&link, &parts, (Glyph::Play, "Start"));
+        let maker = Maker::new(&link, &parts, (START, "Start"));
         maker.hide_the_days();
         let lines = gtk::Box::new(Orientation::Vertical, 0);
         lines.add_css_class("running");
-        let (part, rows) = (heading(""), gtk::Box::new(Orientation::Vertical, 0));
+        let (part, rows) = (part(""), gtk::Box::new(Orientation::Vertical, 0));
         let below = gtk::Box::new(Orientation::Vertical, 0);
         below.append(&lines);
         below.append(&maker.all);
@@ -96,7 +93,6 @@ impl Timers {
         below.append(&rows);
         let timers = Rc::new(Self {
             all: page(&head, &below),
-            head,
             maker,
             link,
             lines,
@@ -111,10 +107,6 @@ impl Timers {
     }
 
     fn listen(self: &Rc<Self>) {
-        let own = Rc::downgrade(self);
-        self.head
-            .field
-            .connect_activate(move |_| own.upgrade().iter().for_each(|own| own.take()));
         let own = Rc::downgrade(self);
         self.maker
             .deck
@@ -153,7 +145,7 @@ impl Timers {
     fn start(&self) {
         let like = Recent {
             seconds: seconds(&self.maker.time()),
-            sound: self.maker.sounds.chosen().into(),
+            sound: self.maker.sound().into(),
             name: self.maker.name.text().into(),
         };
         self.begin(like);
@@ -164,20 +156,6 @@ impl Timers {
         self.link.change(|book, now| {
             book.start(like, now);
         });
-    }
-
-    /// Start the timer that was typed.
-    fn take(&self) {
-        let Some((seconds, name)) = length(&self.head.field.text()) else {
-            self.head.refuse();
-            return;
-        };
-        self.begin(Recent {
-            seconds,
-            sound: SOUND.into(),
-            name,
-        });
-        self.head.field.set_text("");
     }
 
     /// Show every timer, the one that ends first before the others, and the recent ones.
@@ -234,15 +212,13 @@ impl Timers {
     fn row(&self, like: &Recent, can_go: bool) {
         let session = &self.link.session;
         let entry = entry();
-        entry.set_quiet(true);
         let time = minutes(i64::from(like.seconds));
         let name = self.words(&like.name, like.seconds);
         entry.time.set_label(&time);
         entry.note.set_label(&name);
         entry.press.update_property(&[Property::Label(&name)]);
         entry.press.set_sensitive(can_go);
-        let remove = button(&session.say("Remove"), "plain");
-        remove.set_valign(gtk::Align::Center);
+        let remove = words(&session.say("Remove"), Weight::Danger);
         remove.set_visible(false);
         let shown = remove.clone();
         entry
@@ -250,9 +226,7 @@ impl Timers {
             .connect_clicked(move |_| shown.set_visible(!shown.is_visible()));
         let (link, old) = (self.link.clone(), like.clone());
         remove.connect_clicked(move |_| link.change(|book, _| book.forget(&old)));
-        let start = round(Glyph::Play, &format!("{} {name}", session.say("Start")));
-        start.add_css_class("main");
-        start.set_valign(gtk::Align::Center);
+        let start = ball(START, &format!("{} {name}", session.say("Start")));
         let (link, like) = (self.link.clone(), like.clone());
         start.connect_clicked(move |_| {
             let like = like.clone();
@@ -279,10 +253,7 @@ impl Timers {
         line.dial
             .show(timer.left(now) as f64 / timer.length.max(1) as f64);
         if line.pause.tooltip_text().is_none_or(|text| text != word) {
-            let glyph = if runs { Glyph::Pause } else { Glyph::Play };
-            line.pause.set_child(Some(&crate::glyph::new(glyph, 21)));
-            line.pause.set_tooltip_text(Some(&word));
-            line.pause.update_property(&[Property::Label(&word)]);
+            change(&line.pause, if runs { PAUSE } else { START }, &word);
         }
         line.pause.set_sensitive(!timer.is_over(now));
         line.hands
@@ -301,15 +272,12 @@ impl Timers {
 
     fn line(self: &Rc<Self>, timer: &Timer) -> Line {
         let (id, entry, is_open) = (timer.id, entry(), Rc::new(Cell::new(false)));
-        entry.time.add_css_class("even");
         let (own, open) = (Rc::downgrade(self), Rc::clone(&is_open));
         entry.press.connect_clicked(move |_| {
             open.set(!open.get());
             own.upgrade().iter().for_each(Self::show);
         });
-        let (pause, dial) = (round(Glyph::Pause, ""), Dial::whole());
-        pause.set_halign(gtk::Align::Center);
-        pause.set_valign(gtk::Align::Center);
+        let (pause, dial) = (ball(PAUSE, ""), Dial::whole());
         self.hear(&pause, id, |timer, now| timer.toggle(now));
         let ring = gtk::Overlay::builder()
             .child(&dial.all)
@@ -347,17 +315,17 @@ impl Timers {
 
     fn hands(&self, id: u32) -> gtk::Box {
         let say = |word: &str| self.link.session.say(word);
-        let (more, end) = (
-            button(&say("+1 min"), "plain"),
-            button(&say("End"), "plain"),
+        let (end, more) = (
+            words(&say("End"), Weight::Danger),
+            words(&say("+1 min"), Weight::Plain),
         );
         more.update_property(&[Property::Label(&say("One minute more"))]);
         self.hear(&more, id, |timer, now| timer.add(60_000, now));
         let link = self.link.clone();
         end.connect_clicked(move |_| link.change(|book, _| book.remove(id)));
-        let hands = gtk::Box::new(Orientation::Horizontal, 8);
-        hands.append(&more);
+        let hands = gtk::Box::new(Orientation::Horizontal, 13);
         hands.append(&end);
+        hands.append(&more);
         hands
     }
 }

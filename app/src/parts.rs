@@ -3,12 +3,10 @@
 
 //! What several pages are made of.
 
+use beonux_look::button;
 use beonux_look::colours::{Colours, DUSK, PORCELAIN};
-use gtk::accessible::Property;
 use gtk::prelude::*;
-use gtk::{Align, Orientation};
-
-use crate::glyph::{round, Glyph};
+use gtk::Orientation;
 
 /// A line of text that is cut with three dots where there is no room.
 #[must_use]
@@ -31,24 +29,36 @@ pub fn note(text: &str) -> gtk::Label {
         .build()
 }
 
-/// A button with a word on it. `class` is `plain` or `main`.
+/// One of the two large round buttons that a page is there for. The main one has the accent.
 #[must_use]
-pub fn button(word: &str, class: &str) -> gtk::Button {
-    gtk::Button::builder()
-        .label(word)
-        // After a click the keys still belong to the page.
-        .focus_on_click(false)
-        .css_classes([class])
-        .build()
+pub fn large(symbol: &str, name: &str, is_main: bool) -> gtk::Button {
+    let button = button::round(symbol, name);
+    enlarge(&button, is_main);
+    button
 }
 
-/// The name of a part of a page.
+/// The same with a word, for what no symbol says.
 #[must_use]
-pub fn heading(text: &str) -> gtk::Label {
-    let label = line("part");
-    label.set_label(text);
-    label.set_accessible_role(gtk::AccessibleRole::Heading);
-    label
+pub fn large_word(is_main: bool) -> gtk::Button {
+    let button = gtk::Button::builder().css_classes(["round"]).build();
+    enlarge(&button, is_main);
+    button
+}
+
+fn enlarge(button: &gtk::Button, is_main: bool) {
+    button::ground(button, is_main);
+    button::enlarge(button);
+    // After a click the keys still belong to the page.
+    button.set_focus_on_click(false);
+}
+
+/// A round button with a ground at the end of a row.
+#[must_use]
+pub fn ball(symbol: &str, name: &str) -> gtk::Button {
+    let button = button::round(symbol, name);
+    button::ground(&button, false);
+    button.set_focus_on_click(false);
+    button
 }
 
 /// A line of a list: large digits, and below them what they are.
@@ -99,73 +109,26 @@ impl Entry {
     }
 }
 
-/// The top of a page: its name, the field in which a person types what they want, and a plus.
-#[derive(Debug)]
-pub struct Head {
-    /// All of it.
-    pub all: gtk::Box,
-    /// The field. A page without one hides it.
-    pub field: gtk::Entry,
-    /// Opens the wheels. A page without them hides it.
-    pub plus: gtk::Button,
-}
-
-impl Head {
-    /// With the name of the page, what the field takes as an example, and what the plus adds.
-    #[must_use]
-    pub fn new(name: &str, hint: &str, more: &str) -> Self {
-        let title = line("display");
-        title.set_label(name);
-        title.set_hexpand(true);
-        // As high as the field beside it, also where there is none.
-        title.set_size_request(-1, 44);
-        title.set_accessible_role(gtk::AccessibleRole::Heading);
-        let field = gtk::Entry::builder()
-            .placeholder_text(hint)
-            .valign(Align::Center)
-            .css_classes(["field"])
-            .visible(!hint.is_empty())
-            .build();
-        field.set_size_request(233, -1);
-        field.update_property(&[Property::Label(hint)]);
-        field.connect_changed(|field| field.remove_css_class("wrong"));
-        let plus = round(Glyph::Plus, more);
-        plus.set_valign(Align::Center);
-        plus.set_visible(!more.is_empty());
-        let all = gtk::Box::builder()
-            .spacing(13)
-            .css_classes(["head"])
-            .build();
-        all.append(&title);
-        all.append(&field);
-        all.append(&plus);
-        Self { all, field, plus }
-    }
-
-    /// A narrow window has no room for the field beside the name. It goes below it, or away where
-    /// the wheels do the same.
-    pub fn turn(&self, is_narrow: bool, needs_field: bool) {
-        let is_below = is_narrow && needs_field;
-        let way = if is_below {
-            Orientation::Vertical
-        } else {
-            Orientation::Horizontal
-        };
-        self.all.set_orientation(way);
-        self.field.set_hexpand(is_below);
-        self.field.set_visible(needs_field || !is_narrow);
-    }
-
-    /// Show that nobody understood what was typed.
-    pub fn refuse(&self) {
-        self.field.add_css_class("wrong");
-        self.field.error_bell();
-    }
+/// The top of a page, with its name. What a person can do there comes after it.
+#[must_use]
+pub fn head(name: &str) -> gtk::Box {
+    let title = line("display");
+    title.set_label(name);
+    title.set_hexpand(true);
+    // As high as what stands beside it, also where nothing does.
+    title.set_size_request(-1, 44);
+    title.set_accessible_role(gtk::AccessibleRole::Heading);
+    let head = gtk::Box::builder()
+        .spacing(13)
+        .css_classes(["head"])
+        .build();
+    head.append(&title);
+    head
 }
 
 /// A page: its head, and below it what can be scrolled.
 #[must_use]
-pub fn page(head: &Head, below: &gtk::Box) -> gtk::Box {
+pub fn page(head: &gtk::Box, below: &gtk::Box) -> gtk::Box {
     let all = gtk::Box::builder()
         .orientation(Orientation::Vertical)
         .css_classes(["page"])
@@ -177,7 +140,7 @@ pub fn page(head: &Head, below: &gtk::Box) -> gtk::Box {
         .vexpand(true)
         .build();
     // A person can take hold of the window there, and move it.
-    all.append(&gtk::WindowHandle::builder().child(&head.all).build());
+    all.append(&gtk::WindowHandle::builder().child(head).build());
     all.append(&scrolled);
     all
 }

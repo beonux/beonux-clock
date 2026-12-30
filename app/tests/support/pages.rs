@@ -16,7 +16,7 @@ use super::stage::{all, enter, for_a_while, key, press, says, seen, texts, until
 pub fn adds_a_city() {
     let stage = Stage::new("city");
     let window = stage.usual("world");
-    let (page, field) = (&window.world.all, &window.world.head.field);
+    let (page, field) = (&window.world.all, &window.world.field);
     assert!(says(page, "London") && says(page, "Here") && says(page, "08:12"));
     assert!(says(page, "Type the name of a city to see its time here."));
     field.grab_focus();
@@ -84,12 +84,20 @@ pub fn has_no_city() {
 pub fn adds_an_alarm() {
     let stage = Stage::new("alarm");
     let window = stage.usual("alarms");
-    let (page, field) = (&window.alarms.all, &window.alarms.head.field);
+    let (page, maker) = (&window.alarms.all, &window.alarms.maker);
     assert!(says(page, "No alarm") && says(page, "Press + to set one.") && !says(page, "Change"));
-    enter(field, "7:00 Get up");
-    enter(field, "9:30");
-    enter(field, "soon");
-    assert!(field.has_css_class("wrong"));
+    let none = ModifierType::empty();
+    // Only digits: they open the wheels, and the second wheel follows the first.
+    assert!(!key(&window.window, Key::a, none) && !maker.all.is_mapped());
+    assert!(key(&window.window, Key::_7, none) && maker.wheels[1].is_focus());
+    assert_eq!(maker.time(), [7, 12]);
+    assert!(key(&maker.wheels[1], Key::_0, none) && key(&maker.wheels[1], Key::_0, none));
+    enter(&maker.name, "Get up");
+    assert!(!maker.all.is_mapped(), "Return is done with it");
+    assert!(!key(&window.window, Key::Return, none));
+    assert!(key(&window.window, Key::_9, none));
+    assert!(key(&maker.wheels[1], Key::_3, none) && key(&maker.wheels[1], Key::_0, none));
+    assert!(key(&window.window, Key::Return, none));
     let book = stage.book();
     let set: Vec<_> = book
         .alarms
@@ -228,10 +236,10 @@ pub fn hears_a_sound() {
     opener.popup();
     let list = opener.popover().unwrap();
     until("the list", || list.is_mapped());
-    all::<gtk::CheckButton>(&list, "Wood")[0].set_active(true);
-    assert_eq!(maker.sounds.chosen(), "wood");
+    all::<gtk::ToggleButton>(&list, "Wood")[0].emit_clicked();
+    assert_eq!(maker.sound(), "wood");
     until("it is heard", || stage.played() == ["wood.wav"]);
-    list.popdown();
+    until("the list goes", || !list.is_visible());
     click(&ball(page, "Done"));
     assert_eq!(stage.book().alarms[0].sound, "wood");
     press(page, "Change");
@@ -264,7 +272,7 @@ pub fn turns_a_wheel() {
     };
     assert_eq!(wheel.value(), 5);
     // Two numbers and a half up, and then as far back.
-    assert_eq!((drag(89.0, -80.0), drag(89.0, 80.0)), (7, 5));
+    assert_eq!((drag(72.0, -80.0), drag(72.0, 80.0)), (7, 5));
     let scroll = hand::<gtk::EventControllerScroll>(wheel);
     assert!(scroll.emit_by_name::<bool>("scroll", &[&0.0, &3.0]));
     assert_eq!(wheel.value(), 8);
@@ -284,7 +292,7 @@ pub fn turns_a_wheel() {
     settings.set_gtk_enable_animations(true);
     wheel.turn(0);
     assert_eq!(
-        drag(89.0, 0.0),
+        drag(72.0, 0.0),
         wheel.value(),
         "a press on the chosen one changes nothing"
     );
@@ -293,13 +301,14 @@ pub fn turns_a_wheel() {
 pub fn starts_a_timer() {
     let stage = Stage::new("timer");
     let window = stage.usual("timers");
-    let (page, field) = (&window.timers.all, &window.timers.head.field);
-    let maker = &window.timers.maker;
+    let (page, maker) = (&window.timers.all, &window.timers.maker);
+    let none = ModifierType::empty();
     assert!(says(page, "To begin with") && !maker.deck.left.is_sensitive());
     click(&ball(page, "Start"));
-    enter(field, "10 min Tea");
-    enter(field, "now");
-    assert!(field.has_css_class("wrong"));
+    assert!(!key(&window.window, Key::a, none));
+    assert!(key(&window.window, Key::_1, none) && key(&maker.wheels[1], Key::_0, none));
+    assert!(maker.wheels[2].is_focus() && maker.time() == [0, 10, 0]);
+    enter(&maker.name, "Tea");
     let set: Vec<_> = stage
         .book()
         .timers
@@ -324,9 +333,12 @@ pub fn starts_with_the_wheels() {
     assert!(key(&window.window, Key::t, ModifierType::CONTROL_MASK));
     maker.wheels[1].set(0);
     assert!(!maker.deck.right.is_sensitive(), "nothing would run");
+    maker.wheels[2].grab_focus();
+    assert!(key(&window.window, Key::KP_Enter, ModifierType::empty()));
+    assert!(stage.book().timers.is_empty());
     maker.wheels[2].set(90);
     maker.name.set_text("Egg");
-    maker.sounds.choose("pulse");
+    maker.choose("pulse");
     assert!(maker.deck.right.is_sensitive());
     click(&maker.deck.right);
     let timer = stage.book().timers[0].clone();
@@ -425,9 +437,9 @@ pub fn keys() {
     assert!(key(&window.window, Key::t, control));
     assert!(window.frame.page() == "timers" && window.timers.maker.wheels[1].is_focus());
     // Whoever types is in the field already.
-    window.go("alarms");
-    assert!(key(&window.window, Key::_7, ModifierType::empty()));
-    assert_eq!(window.alarms.head.field.text(), "7");
+    window.go("world");
+    assert!(key(&window.window, Key::t, ModifierType::empty()));
+    assert_eq!(window.world.field.text(), "t");
     window.go("timers");
     // Nothing happens to keys that mean nothing here.
     assert!(!key(&window.window, Key::x, control));

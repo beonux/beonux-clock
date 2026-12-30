@@ -12,7 +12,7 @@ use gtk::Orientation;
 
 use super::Link;
 use crate::deck::Deck;
-use crate::parts::{button, clear, line, page, Head};
+use crate::parts::{clear, head, large_word, line, page};
 
 /// The page.
 #[derive(Debug)]
@@ -54,17 +54,11 @@ impl Stopwatch {
     #[must_use]
     pub fn new(link: Link) -> Rc<Self> {
         let session = Rc::clone(&link.session);
-        let head = Head::new(&session.say("Stopwatch"), "", "");
-        let time = line("large even");
+        let head = head(&session.say("Stopwatch"));
+        let time = line("large");
         time.set_halign(gtk::Align::Center);
         time.set_ellipsize(gtk::pango::EllipsizeMode::None);
-        let ball = |class: &str| {
-            let ball = button("", class);
-            ball.add_css_class("ball");
-            ball.add_css_class("large-ball");
-            ball
-        };
-        let (lap, start) = (ball("plain"), ball("main"));
+        let (lap, start) = (large_word(false), large_word(true));
         let deck = Deck::new(lap.clone(), &time, start.clone());
         let (below, rows) = (
             gtk::Box::new(Orientation::Vertical, 0),
