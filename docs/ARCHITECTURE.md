@@ -77,8 +77,10 @@ Whoever changes the file writes a new one beside it and puts it in the place of 
 | `next_later` | The next ringing of an alarm is never over and never now, in whatever zone | Lean, on a model |
 | `next_within_week` | An alarm that is on rings within seven days, where clocks are not changed | Lean, on a model |
 | `left_never_grows`, `zero_at_end`, `pause_keeps_rest` | What is left of a timer never grows, is zero exactly at its end, and stays the same while it stands still | Lean, on a model |
+| `rings_once`, `rings_when_newly_over` | A timer rings once, however often the clock looks | Lean, on a model |
+| `ended` | For all moments of 64 bits a timer rings exactly when its end lies after the last look and not after now, and the function never panics | Anneal, on the compiled Rust |
 | `sum_is_last`, `sum_is_shown` | The rounds add up to what the stopwatch shows | Lean, on a model |
 
-Nothing checks the compiled Rust yet: a proof with Anneal is missing. The models are all there is.
+Anneal is alpha software, and its receipt says "experimental". It checks that one function; all other rules are proved on models only.
 
 A model is written by hand after the code. The tests hold both together, a proof does not. The models count with whole numbers without an end, and the code with 64 bits.

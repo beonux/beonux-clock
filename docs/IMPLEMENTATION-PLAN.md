@@ -14,18 +14,17 @@ As of 30 December 2026, for version 0.0.1. Nothing is released yet.
 | The state file | [tests.rs](../src/book/tests.rs), the fuzz target `book` |
 | `beonux-clock status` and `plan` | [command.rs](../tests/command.rs) |
 | The window with its four pages, and ringing | [window.rs](../app/tests/window.rs), on a screen that nobody sees |
-| Ringing while the window is closed | the tests of [plan.rs](../src/plan.rs), and [program.rs](../app/tests/support/program.rs) with a systemd that only writes down what it is asked |
+| Ringing while the window is closed | the tests of [plan.rs](../src/plan.rs), and [program.rs](../app/tests/support/program.rs) with a systemd that only writes down what it is asked; on 30 December 2026 also by hand in an image of Beonux with the real one, two timers one after the other |
 | `make install`, recipes for Arch and Debian, a manual page | `make verify-install`, [PACKAGING.md](PACKAGING.md) |
 
 ## Left
 
 | What | Why it is open |
 | :--- | :--- |
-| The new pages Alarms, Stopwatch and Timers | they are being rebuilt |
 | Every line of the window reached by a test | `make window` names those that are not |
 | Waking a sleeping computer | a person may not do that; it needs a service of the system |
 | The clock in the top bar | beonux-shell will read `status --follow` |
-| A proof on the compiled Rust, with Anneal | Anneal reads `is_leap` in [day.rs](../src/day.rs), but its symbolic run stops at the remainder `%`, so that proof has to be written step by step |
+| More proofs on the compiled Rust, with Anneal | The decision that makes a timer ring is proved ([ended.rs](../src/timer/ended.rs)). Anneal also reads `is_leap` in [day.rs](../src/day.rs), but its symbolic run stops at the remainder `%`, so that proof has to be written step by step |
 
 ## What the owner decides
 

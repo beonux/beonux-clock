@@ -6,6 +6,8 @@
 //! A timer keeps the moment at which it ends, so nothing has to count while it
 //! runs. Moments and lengths are in milliseconds.
 
+mod ended;
+
 /// The longest that a timer can still run: a day.
 pub const LONGEST: i64 = 86_400_000;
 /// The sound of a new timer.
@@ -60,6 +62,11 @@ impl Timer {
     /// Whether it runs and has come to its end.
     pub fn is_over(&self, now: i64) -> bool {
         matches!(self.state, State::Runs(end) if end <= now)
+    }
+
+    /// Whether it came to its end after `before`, when it was last looked at.
+    pub fn rings(&self, before: i64, now: i64) -> bool {
+        matches!(self.state, State::Runs(end) if ended::ended(end, before, now))
     }
 
     /// Stand still, or go on.

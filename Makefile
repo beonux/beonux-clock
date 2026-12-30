@@ -12,6 +12,7 @@
 # make seeds     every kept input once through its fuzz target, with normal Rust
 # make fuzz      run each fuzz target for twenty seconds (nightly)
 # make lean      what is proved about the rules, checked by Lean
+# make anneal    what is proved about the compiled Rust, checked by Anneal
 # make licences  every file names its licence (reuse)
 
 # The library and the command build without GTK. `make window` is for the window.
@@ -21,7 +22,7 @@ SCREEN ?= env GDK_BACKEND=x11 xvfb-run -a
 # The tests have settings of their own, and the program that draws the screen does not get them.
 ALONE := env GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none GSETTINGS_SCHEMA_DIR=$(CURDIR)/target/schemas
 
-.PHONY: check test app build install verify-install window fmt lint doc deny complexity dependencies names pages coverage bench seeds fuzz lean licences clean
+.PHONY: check test app build install verify-install window fmt lint doc deny complexity dependencies names pages coverage bench seeds fuzz lean anneal licences clean
 PREFIX ?= /usr
 DESTDIR ?=
 
@@ -102,6 +103,10 @@ fuzz:
 		cargo +nightly fuzz run $$target fuzz/found/$$target fuzz/corpus/$$target -- \
 			-max_total_time=20 -max_len=4000 || exit 1; \
 	done
+
+# What is proved about the compiled Rust, checked by Anneal.
+anneal:
+	@cargo anneal verify --request proofs/anneal/ended.json
 
 lean:
 	@! grep -rnwE 'sorry|admit|axiom|native_decide' proofs --include='*.lean' --exclude-dir=.lake

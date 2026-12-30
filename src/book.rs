@@ -368,10 +368,7 @@ impl Book {
             rings.push(Ring::Alarm(id, now.div_euclid(1000) - when > LATE));
             self.alarm(id).into_iter().for_each(Alarm::stop);
         }
-        let ended = self
-            .timers
-            .iter()
-            .filter(|timer| timer.is_over(now) && !timer.is_over(before));
+        let ended = self.timers.iter().filter(|timer| timer.rings(before, now));
         rings.extend(ended.map(|timer| Ring::Timer(timer.id)));
         self.seen = now;
         rings

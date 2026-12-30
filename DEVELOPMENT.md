@@ -12,13 +12,14 @@
 | `make seeds` | Replays every kept input through its fuzz target | a C++ compiler |
 | `make fuzz` | Runs each fuzz target for twenty seconds | nightly Rust, cargo-fuzz |
 | `make lean` | Checks the proofs of the rules | Lean, by elan |
+| `make anneal` | Checks what is proved about the compiled Rust | cargo-anneal, as in [ci.yml](.github/workflows/ci.yml) |
 | `make licences` | Checks that every file names its licence | reuse |
 
 `cargo build` builds the library and the command alone and needs Rust only.
 
 `pre-commit install --hook-type pre-commit --hook-type pre-push` runs the quick checks before each commit and `make test` before each push.
 
-An editor that knows containers opens `.devcontainer`, which has all that these commands need except Lean and the fuzzers.
+An editor that knows containers opens `.devcontainer`, which has all that these commands need except Lean, Anneal and the fuzzers.
 
 ## A release
 

@@ -194,7 +194,7 @@ The clock remembers everything in one short text file. A line that is damaged co
 
 ### Rules with a proof
 
-[Lean proofs](proofs/ClockProofs/) show on a model of the code that every day has one date, that an alarm never rings in the past, that a timer ends exactly at zero, and that the rounds add up to the whole.
+[Lean proofs](proofs/ClockProofs/) show on a model of the code that every day has one date, that an alarm never rings in the past, that a timer ends exactly at zero, that a timer rings once however often the clock looks, and that the rounds add up to the whole. [Anneal](proofs/anneal/ended/Spec.lean) checks the decision that makes a timer ring on the compiled code.
 
 ---
 

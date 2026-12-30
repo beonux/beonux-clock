@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "compilation": {"source_root": "../../src/timer", "crate_root": "ended.rs", "crate_name": "ended", "edition": "2021", "source_files": ["ended.rs"]},
+  "scope": {"kind": "selected_unit", "roots": ["ended"]},
+  "proof": {"source_root": "ended", "sources": [
+    {"module": "Spec", "path": "Spec.lean", "role": "specification"},
+    {"module": "Proof", "path": "Proof.lean", "role": "proof"}]}
+}

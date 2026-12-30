@@ -27,6 +27,11 @@ def over : State → Int → Prop
   | .runs ends, now => ends ≤ now
   | .paused _, _ => False
 
+/-- `Timer::rings`: it came to its end after the last look. -/
+def rings : State → Int → Int → Prop
+  | .runs ends, before, now => before < ends ∧ ends ≤ now
+  | .paused _, _, _ => False
+
 /-- `Timer::toggle`. -/
 def toggle : State → Int → State
   | .runs ends, now => .paused (left (.runs ends) now)
@@ -53,5 +58,22 @@ theorem pause_keeps_rest (ends now later : Int) :
     left (toggle (toggle (.runs ends) now) later) later = left (.runs ends) now := by
   simp only [toggle, left, clamp, longest]
   omega
+
+/-- It rings exactly when it is over now and was not at the last look. -/
+theorem rings_when_newly_over (state : State) (before now : Int) :
+    rings state before now ↔ over state now ∧ ¬ over state before := by
+  cases state with
+  | paused rest => simp [rings, over]
+  | runs ends => simp only [rings, over]; omega
+
+/-- One more look in between changes nothing: a timer rings at one of the two
+looks and never at both. So it rings once, however often the clock looks. -/
+theorem rings_once (state : State) (before between now : Int)
+    (first : before ≤ between) (second : between ≤ now) :
+    (rings state before now ↔ rings state before between ∨ rings state between now) ∧
+      ¬ (rings state before between ∧ rings state between now) := by
+  cases state with
+  | paused rest => simp [rings]
+  | runs ends => simp only [rings]; omega
 
 end Clock.Timer
