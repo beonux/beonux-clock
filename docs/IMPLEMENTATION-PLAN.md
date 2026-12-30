@@ -23,7 +23,7 @@ As of 30 December 2026, for version 0.0.1. Nothing is released yet.
 | Ringing, also when the window is closed or the computer sleeps | it needs a timer of systemd that wakes the computer |
 | The clock in the top bar | beonux-shell will read `status --follow` |
 | French names of cities | they are in beonux-i18n |
-| A proof on the compiled Rust, with Anneal | the first candidate is `is_leap` in [day.rs](../src/day.rs) |
+| A proof on the compiled Rust, with Anneal | Anneal reads `is_leap` in [day.rs](../src/day.rs), but its symbolic run stops at the remainder `%`, so that proof has to be written step by step |
 
 ## What the owner decides
 
