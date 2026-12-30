@@ -10,7 +10,8 @@ A release has these files, and `SHA256SUMS` over all of them:
 
 | File | What it is |
 | :--- | :--- |
-| `beonux-clock-VERSION.tar.gz` | The source, as Git has it at the tag. It needs no crates, so there is nothing else to fetch |
+| `beonux-clock-VERSION.tar.gz` | The source, as Git has it at the tag |
+| `beonux-clock-VERSION-crates.tar.gz` | Every crate it needs. Unpack it after the source, over it. Then nothing is fetched |
 | `beonux-clock-VERSION-x86_64-linux.tar.gz`, `-aarch64-linux.tar.gz` | The built files, laid out as below |
 | `beonux-clock-VERSION.spdx.json` | The list of parts |
 | `PKGBUILD` | The recipe for Arch, with the checksum of this release |
@@ -33,24 +34,53 @@ The last line asks GitHub whether our release workflow built the file.
 
 ## What it needs
 
-Rust 1.85 or later, that of Debian Stable, and make. To run it needs the C library and the time zones of the system, `/usr/share/zoneinfo`, which most distributions call `tzdata`. The oldest Rust goes up only when a release says so in the changelog.
+| To build | To run |
+| :--- | :--- |
+| Rust 1.92 or later, make, pkg-config | systemd, for alarms while the window is closed |
+| GTK 4.18 or later, with its headers | GTK 4.18 or later |
+| | `pw-play` of PipeWire, for the sounds |
+| | The time zones in `/usr/share/zoneinfo` |
+
+- `pw-play` is in `pipewire-audio` on Arch and in `pipewire-bin` on Debian and Ubuntu.
+- The library and the command alone build with Rust 1.85, that of Debian Stable, and need no GTK: `cargo build --release --locked`.
+- The oldest Rust goes up only when a release says so in the changelog.
 
 ## Build and test without a network
 
 ```sh
 tar xf beonux-clock-0.0.1.tar.gz
+tar xf beonux-clock-0.0.1-crates.tar.gz
 cd beonux-clock-0.0.1
-CARGO_NET_OFFLINE=true make build
+CARGO_NET_OFFLINE=true make app
 cargo test --frozen
-make install PREFIX=/usr DESTDIR=/the/folder/of/your/package
+make install DESTDIR=/the/folder/of/your/package
 ```
+
+`cargo test --frozen` tests the library and the command. `make window` needs xvfb and is meant for our CI.
+
+## One step that is yours
+
+`make install` turns nothing on. When a person signs in, `beonux-clock.service` plans the next alarm again, as systemd has forgotten it. Without it an alarm from before a restart rings only after somebody has opened Clock. So let your package turn it on for everybody:
+
+```sh
+systemctl --global enable beonux-clock.service
+```
+
+Our recipe for Arch does this inside the package. That for Debian does not yet, so there the step is still open.
 
 ## Where the files go
 
 | File below the prefix | What it is |
 | :--- | :--- |
-| `bin/beonux-clock` | The program, without a window |
+| `bin/beonux-clock` | The command |
+| `bin/beonux-clock-window` | The window, which also rings |
+| `share/applications/org.beonux.Clock.desktop` | The entry in the menu |
+| `lib/systemd/user/beonux-clock.service` | Plans the next alarm at sign-in |
 | `share/man/man1/beonux-clock.1` | The manual page |
 | `share/licenses/beonux-clock/` | The licences |
 
+The prefix is `/usr`. Another one, `make install PREFIX=/usr/local`, is written into the unit as well.
+
 `make verify-install` compares an installation with this list.
+
+The menu entry names the icon `beonux-clock`. It is not in this repository: it belongs to [beonux-icons](https://github.com/beonux/beonux-icons), with a licence of its own.

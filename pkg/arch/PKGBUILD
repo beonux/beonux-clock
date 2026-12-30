@@ -4,17 +4,18 @@
 pkgname=beonux-clock
 pkgver=0.0.1
 pkgrel=1
-pkgdesc='World times, alarms, timers and a stopwatch, without a window'
+pkgdesc='World times, alarms, timers and a stopwatch'
 arch=('x86_64' 'aarch64')
 url='https://github.com/beonux/beonux-clock'
 license=('MIT OR Apache-2.0')
-depends=('gcc-libs' 'glibc' 'tzdata')
+depends=('gcc-libs' 'glib2' 'glibc' 'gtk4>=1:4.18' 'pipewire-audio' 'systemd' 'tzdata')
 makedepends=('cargo')
-# Cargo strips the program.
+# Cargo strips the programs.
 options=('!debug' '!lto')
-source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
-# scripts/release.sh writes the checksum of a release into its own copy of this file.
-sha256sums=('SKIP')
+source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz"
+        "$url/releases/download/v$pkgver/$pkgname-$pkgver-crates.tar.gz")
+# scripts/release.sh writes the checksums of a release into its own copy of this file.
+sha256sums=('SKIP' 'SKIP')
 
 export CARGO_NET_OFFLINE=true
 
@@ -36,5 +37,7 @@ check() {
 
 package() {
     _enter
-    make install PREFIX=/usr DESTDIR="$pkgdir"
+    make install DESTDIR="$pkgdir"
+    # After each sign-in the next alarm has to be planned again.
+    systemctl --root="$pkgdir" --global enable beonux-clock.service
 }
