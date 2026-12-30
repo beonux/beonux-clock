@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::*;
+use std::os::unix::ffi::OsStringExt;
 
 /// A folder of its own for each test, which goes away with it.
 pub struct Folder(PathBuf);
@@ -58,6 +59,9 @@ fn the_places_come_from_the_environment() {
     assert_eq!(own.book, Path::new("/state/beonux-clock/clock.txt"));
     assert_eq!(own.listeners, Path::new("/state/beonux-clock/listeners"));
     assert_eq!(own.home, Path::new("/zones/Asia/Tokyo"));
+    // A name that is no text names no zone either.
+    let broken = |name: &str| (name == "TZ").then(|| OsString::from_vec(vec![b'A', 0xff]));
+    assert_eq!(Places::new(broken).home, Path::new("/etc/localtime"));
     let odd = from(&[("HOME", "here"), ("TZ", "../../etc/passwd")]);
     assert_eq!(
         (odd.book.is_absolute(), odd.home.to_str()),
@@ -112,6 +116,16 @@ fn the_book_is_kept_whole() {
         ..blocked
     };
     assert!(blocked.keep(&book).is_err());
+}
+
+#[test]
+fn nobody_else_can_read_when_a_person_gets_up() {
+    use std::os::unix::fs::PermissionsExt;
+    let folder = Folder::new("private");
+    let places = folder.places();
+    places.keep(&Book::default()).unwrap();
+    let mode = fs::metadata(&places.book).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o600);
 }
 
 #[test]

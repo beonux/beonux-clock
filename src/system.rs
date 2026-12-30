@@ -7,7 +7,7 @@
 use std::ffi::OsString;
 use std::fs;
 use std::io::{ErrorKind, Read, Result, Write};
-use std::os::unix::fs::FileTypeExt;
+use std::os::unix::fs::{FileTypeExt, OpenOptionsExt};
 use std::os::unix::net::UnixDatagram;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -117,7 +117,10 @@ impl Places {
         let folder = self.book.parent().unwrap_or(Path::new("/"));
         fs::create_dir_all(folder)?;
         let new = self.book.with_extension("new");
-        let mut file = fs::File::create(&new)?;
+        // Nobody else on the computer needs to know when a person gets up.
+        let mut only_mine = fs::OpenOptions::new();
+        only_mine.write(true).create(true).truncate(true).mode(0o600);
+        let mut file = only_mine.open(&new)?;
         file.write_all(book.text().as_bytes())?;
         file.sync_all()?;
         fs::rename(&new, &self.book)?;
