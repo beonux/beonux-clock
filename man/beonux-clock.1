@@ -1,0 +1,68 @@
+.\" SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+.\" SPDX-License-Identifier: MIT OR Apache-2.0
+.TH BEONUX-CLOCK 1 2026-12-30 "beonux-clock 0.0.1" "User Commands"
+.SH NAME
+beonux-clock \- world times, alarms, timers and a stopwatch
+.SH SYNOPSIS
+.B beonux-clock status \-\-json
+.br
+.B beonux-clock status \-\-follow
+.br
+.B beonux-clock \-\-version
+.br
+.B beonux-clock \-\-help
+.SH DESCRIPTION
+The program says what the Clock of Beonux knows: the next alarm, the timers, the stopwatch, and the time, sunrise and sunset of each city.
+It writes one line of JSON, for a bar or another program.
+Nothing rings yet, and there is no window yet.
+.SH COMMANDS
+.TP
+.B status \-\-json
+Write everything as one line of JSON.
+.TP
+.B status \-\-follow
+Write the same line, and again after each change, until nobody reads any more.
+.TP
+.B \-\-version
+Write the version.
+.TP
+.B \-\-help
+Write a short help.
+.SH OUTPUT
+A moment is counted in seconds since 1970, or in milliseconds where the name of the number ends with _ms.
+.SH ENVIRONMENT
+.TP
+.B TZ
+The zone of this computer by its name, such as Asia/Tokyo.
+.TP
+.B TZDIR
+The folder of the time zones instead of /usr/share/zoneinfo.
+.TP
+.B XDG_STATE_HOME
+The folder of the state instead of ~/.local/state.
+.TP
+.B XDG_RUNTIME_DIR
+The folder with the sockets of those who follow.
+.SH FILES
+.TP
+.I ~/.local/state/beonux-clock/clock.txt
+Alarms, timers, rounds and cities, one in each line.
+.SH EXIT STATUS
+.TP
+.B 0
+All is right.
+.TP
+.B 1
+A file cannot be read, or nobody can follow.
+.TP
+.B 2
+The call is wrong.
+.SH EXAMPLES
+.nf
+beonux-clock status \-\-json
+TZ=Asia/Tokyo beonux-clock status \-\-json
+.fi
+.SH REPORTING BUGS
+https://github.com/beonux/beonux-clock/issues
+.SH SEE ALSO
+Each part of the JSON and of the file: https://github.com/beonux/beonux-clock/blob/main/docs/USER-MANUAL.md
