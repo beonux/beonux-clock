@@ -1,0 +1,16 @@
+Source: beonux-clock
+Section: utils
+Priority: optional
+Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+Build-Depends: cargo (>= 1.85) | rustup
+Standards-Version: 4.7.2
+Homepage: https://github.com/beonux/beonux-clock
+Rules-Requires-Root: no
+
+Package: beonux-clock
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends}, tzdata
+Description: world times, alarms, timers and a stopwatch
+ The part of the Beonux Clock without a window. It keeps the alarms, timers,
+ rounds and cities of a person, and says them to other programs as JSON, once
+ or after each change.

@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Check an installation below /usr: the files that belong there, and that the program runs."""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+stage = Path(sys.argv[1])
+wanted = {
+    "usr/bin/beonux-clock",
+    "usr/share/licenses/beonux-clock/Apache-2.0.txt",
+    "usr/share/licenses/beonux-clock/MIT.txt",
+    "usr/share/man/man1/beonux-clock.1",
+}
+found = {str(path.relative_to(stage)) for path in stage.rglob("*") if path.is_file()}
+if found != wanted:
+    raise SystemExit(f"installation: missing {sorted(wanted - found)}, not expected {sorted(found - wanted)}")
+program = stage / "usr/bin/beonux-clock"
+# A home of its own: the alarms of whoever builds this are not our business.
+with tempfile.TemporaryDirectory() as home:
+    own = {name: home for name in ("HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR")}
+    call = [program, "status", "--json"]
+    said = json.loads(subprocess.run(call, capture_output=True, text=True, check=True, env=os.environ | own).stdout)
+if (said["version"], said["timers"], said["next_alarm"]) != (1, [], None):
+    raise SystemExit(f"the installed program says {said}")
+print(f"installation: {len(found)} files, and the program says the time")
