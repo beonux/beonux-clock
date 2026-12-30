@@ -31,3 +31,7 @@ missing_docs = "deny"
 [[test]]
 name = "window"
 harness = false
+
+[[bench]]
+name = "waiting"
+harness = false
