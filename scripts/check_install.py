@@ -12,6 +12,9 @@ from pathlib import Path
 stage = Path(sys.argv[1])
 wanted = {
     "usr/bin/beonux-clock",
+    "usr/bin/beonux-clock-window",
+    "usr/lib/systemd/user/beonux-clock.service",
+    "usr/share/applications/org.beonux.Clock.desktop",
     "usr/share/licenses/beonux-clock/Apache-2.0.txt",
     "usr/share/licenses/beonux-clock/MIT.txt",
     "usr/share/man/man1/beonux-clock.1",
@@ -20,6 +23,14 @@ found = {str(path.relative_to(stage)) for path in stage.rglob("*") if path.is_fi
 if found != wanted:
     raise SystemExit(f"installation: missing {sorted(wanted - found)}, not expected {sorted(found - wanted)}")
 program = stage / "usr/bin/beonux-clock"
+# The menu and systemd start programs that must be there.
+started = {
+    "usr/lib/systemd/user/beonux-clock.service": "ExecStart=/usr/bin/beonux-clock plan",
+    "usr/share/applications/org.beonux.Clock.desktop": "Exec=beonux-clock-window",
+}
+for path, line in started.items():
+    if line not in (stage / path).read_text(encoding="utf-8").splitlines():
+        raise SystemExit(f"{path} does not say {line}")
 # A home of its own: the alarms of whoever builds this are not our business.
 with tempfile.TemporaryDirectory() as home:
     own = {name: home for name in ("HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR")}
