@@ -1,0 +1,6 @@
+alarm  beml `
+acity A/B[cit
+timer 6 5 paused 5
+timer 7 6 paused 6
+6 5 paused 5
+timer 7 6 paused 6
