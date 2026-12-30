@@ -63,6 +63,15 @@ impl Places {
         zone_in(&self.home).unwrap_or_else(Zone::universal)
     }
 
+    /// The city that the zone of this computer is named after, if it has one.
+    pub fn home_city(&self) -> Option<City> {
+        let zones = self.zones.canonicalize().ok()?;
+        let home = self.home.canonicalize().ok()?;
+        let name = home.strip_prefix(zones).ok()?.to_string_lossy();
+        let all = self.all_cities();
+        all.into_iter().find(|city| city.zone == name)
+    }
+
     /// The zone with this name.
     pub fn zone(&self, name: &str) -> Option<Zone> {
         is_zone(name).then(|| zone_in(&self.zones.join(name)))?
@@ -200,4 +209,4 @@ impl Drop for Listener {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

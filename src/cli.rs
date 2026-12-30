@@ -8,6 +8,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use crate::book::Book;
+use crate::plan::{plan, run as run_one};
 use crate::status::{json, lasting};
 use crate::system::{now, Listener, Places};
 
@@ -16,6 +17,7 @@ The Clock of Beonux: world times, alarms, timers and a stopwatch.
 
 Usage: beonux-clock status --json     everything as one line of JSON
        beonux-clock status --follow   the same, and again after each change
+       beonux-clock plan              ask systemd for the next ring
        beonux-clock --version
        beonux-clock --help
 
@@ -38,6 +40,7 @@ pub fn run(words: &[String], out: &mut dyn Write) -> ExitCode {
             .book()
             .and_then(|book| writeln!(out, "{}", line(&places, &book))),
         ["status", "--follow"] => follow(&places, out),
+        ["plan"] => plan(&places, now(), run_one),
         _ => {
             eprint!("{HELP}");
             return ExitCode::from(2);

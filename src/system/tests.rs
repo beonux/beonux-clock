@@ -4,17 +4,17 @@
 use super::*;
 
 /// A folder of its own for each test, which goes away with it.
-struct Folder(PathBuf);
+pub struct Folder(PathBuf);
 
 impl Folder {
-    fn new(name: &str) -> Self {
+    pub fn new(name: &str) -> Self {
         let folder =
             std::env::temp_dir().join(format!("beonux-clock-{}-{name}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
         Self(folder)
     }
 
-    fn places(&self) -> Places {
+    pub fn places(&self) -> Places {
         Places {
             home: "/usr/share/zoneinfo/Europe/London".into(),
             zones: "/usr/share/zoneinfo".into(),
@@ -177,4 +177,23 @@ fn a_change_wakes_whoever_listens() {
 #[test]
 fn it_is_later_than_the_day_this_was_written() {
     assert!(now() > 1_798_000_000_000);
+}
+
+#[test]
+fn the_city_of_this_computer_is_known_by_its_zone() {
+    let folder = Folder::new("home");
+    let mut places = folder.places();
+    assert_eq!(places.home_city().unwrap().zone, "Europe/London");
+    // As /etc/localtime: a link into the folder of the zones.
+    let link = folder.0.join("localtime");
+    std::os::unix::fs::symlink("/usr/share/zoneinfo/Asia/Tokyo", &link).unwrap();
+    places.home = link;
+    assert_eq!(places.home_city().unwrap().country, "JP");
+    // Universal time has no city, a copy says no name, and a file may be missing.
+    for home in ["/usr/share/zoneinfo/Etc/UTC", "/etc/hostname", "/nowhere"] {
+        places.home = home.into();
+        assert_eq!(places.home_city(), None, "{home}");
+    }
+    places.zones = "/nowhere".into();
+    assert_eq!(places.home_city(), None);
 }

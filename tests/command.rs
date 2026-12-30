@@ -8,11 +8,51 @@
 
 use std::fs;
 use std::io::{BufRead, BufReader};
+use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
 use beonux_clock::book::Book;
 use beonux_clock::system::{now, Places};
+
+/// A program that writes its words down, in place of the one of systemd.
+fn stand_in(person: &Person, name: &str, is_fine: bool) {
+    let end = if is_fine { "exit 0" } else { "exit 1" };
+    let file = person.0.join(name);
+    let log = person.0.join("log");
+    let text = format!(
+        "#!/bin/sh\necho {name} \"$@\" >> {}\n{end}\n",
+        log.display()
+    );
+    fs::write(&file, text).unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o700)).unwrap();
+}
+
+#[test]
+fn the_command_plans_the_next_ring() {
+    let person = Person::new("plan");
+    let places = person.places();
+    let mut book = Book::default();
+    book.add_timer(300, "Tea", now()).unwrap();
+    places.keep(&book).unwrap();
+    stand_in(&person, "systemctl", true);
+    stand_in(&person, "systemd-run", true);
+    let path = std::env::join_paths([person.0.clone(), "/usr/bin".into()]).unwrap();
+    let plan = |person: &Person| {
+        person
+            .command(&["plan"])
+            .env("PATH", &path)
+            .output()
+            .unwrap()
+    };
+    assert!(plan(&person).status.success());
+    let log = fs::read_to_string(person.0.join("log")).unwrap();
+    assert!(log.starts_with("systemctl --user") && log.contains("beonux-clock-window --ring"));
+    stand_in(&person, "systemd-run", false);
+    let failed = plan(&person);
+    assert_eq!(failed.status.code(), Some(1));
+    assert!(failed.stderr.ends_with(b"did not keep the next ring\n"));
+}
 
 /// A person without anything but the folders of this test.
 struct Person(PathBuf);
