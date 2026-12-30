@@ -3,6 +3,7 @@
 
 //! The program itself, with a systemd that only writes down what it was asked.
 
+use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -79,7 +80,9 @@ pub fn run() {
     assert!(end.success());
     first.wait().unwrap();
     // Nothing rings and no window is open, so there is nothing to stay for.
-    let mut idle = command(&["--ring"]).spawn().unwrap();
-    until("it ends by itself", || idle.try_wait().unwrap().is_some());
+    let idle = RefCell::new(command(&["--ring"]).spawn().unwrap());
+    until("it ends by itself", || {
+        idle.borrow_mut().try_wait().unwrap().is_some()
+    });
     std::fs::remove_dir_all(folder).unwrap();
 }
