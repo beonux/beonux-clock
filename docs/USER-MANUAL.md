@@ -2,18 +2,59 @@
 
 # beonux-clock: user manual
 
-`beonux-clock` has no window yet, and nothing rings yet. Today the command says what the clock knows, for a bar or another program.
+Clock has four pages: World, Alarms, Stopwatch and Timers. Everything stays on your computer.
+
+## World
+
+Type the name of a city and press Enter, or choose one of those that are offered. For each city you see its time, how far it is ahead or behind, and when the sun rises and sets. Press a city to find Remove.
+
+Only cities that have a time zone of their own are known. For another one, take a large city nearby.
+
+## Alarms
+
+Type a time, and a name if you like: `7:30 Get up`, `6 pm`, `730`, `7h30 Marché`. A new alarm rings once. You can change its days, time, name and sound, turn it off, or remove it.
+
+When it rings, Escape stops it. A letter, a digit or almost any other key gives you 9 minutes more, so a sleepy hand cannot turn it off by mistake.
+
+- **The window may be closed.** The alarm still rings, as long as you are signed in.
+- **After a restart** alarms ring once you have signed in.
+- **A sleeping computer is not woken.** An alarm that is more than 15 minutes late does not ring. Clock says that it was missed.
+- **When clocks are changed,** an alarm in the hour that comes twice rings the first time. One in the hour that is left out rings as much later as the clocks go forward.
+
+## Timers
+
+Type a length, and a name if you like: `10 min tea`, `1h30`, `90s`. A number alone means minutes, and `1:30` is one minute and thirty seconds. Several timers run at once, each for up to 24 hours. You can let one stand still, go on, run a minute longer, or end it.
+
+## Stopwatch
+
+Start it, take a lap, stop it, and set it back to zero. It goes on while the window is closed. With two laps or more you see which was the fastest and which the slowest. There is room for 999 laps.
+
+## Keys
+
+| Key | What it does |
+| :--- | :--- |
+| Ctrl+1 to Ctrl+4 | Go to a page |
+| Ctrl+N | New alarm |
+| Ctrl+T | New timer |
+| A letter or a digit | Begins to type on World, Alarms and Timers |
+| Space, L | Start or stop, and take a lap, on Stopwatch |
+| Ctrl+W, Ctrl+Q | Close the window |
+
+`beonux-clock-window --page=alarms` opens the window at a page: `world`, `alarms`, `timers` or `stopwatch`.
 
 ## The command
+
+`beonux-clock` says what the clock knows, for a bar or another program.
 
 | Call | What it does |
 | :--- | :--- |
 | `beonux-clock status --json` | Writes everything as one line of JSON |
 | `beonux-clock status --follow` | Writes that line, and again after each change, until nobody reads any more |
+| `beonux-clock plan` | Asks systemd to ring at the next alarm or timer. The window does it after each change; you need it after you have changed the file yourself |
 | `beonux-clock --version`, `-V` | Writes the version |
 | `beonux-clock --help`, `-h` | Writes a short help |
 
-It ends with 0 when all is right, with 1 when a file cannot be read, and with 2 when the call is wrong.
+It ends with 0 when all is right, with 1 when a file cannot be read or systemd does not keep the plan, and with 2 when the call is wrong.
 
 ## The JSON
 
@@ -47,7 +88,7 @@ recent 600 chimes Tea
 | `recent` | A timer that was started before: its length in seconds, sound, name. The last 8 are kept |
 | `watch` | What the stopwatch had counted, and when it was started. Each `round` after it is a mark |
 
-There is room for 99 alarms, 99 timers and 99 cities. A name has at most 60 letters.
+There is room for 99 alarms, 99 timers and 99 cities. A name has at most 60 letters. The sounds are `bell`, `chimes`, `wood` and `pulse`; another name rings the bell.
 
 ## Settings
 

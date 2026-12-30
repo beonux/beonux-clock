@@ -3,7 +3,9 @@
 | Command | What it does | Needs |
 | :--- | :--- | :--- |
 | `make test` | Format, lints, documentation, licences of crates, complexity, pages, tests | cargo-deny, rust-code-analysis-cli |
-| `make verify-install` | Installs into `target/stage`, tries the program there, and compares the files and the manual page with what they must be | Rust; groff for the layout of the page |
+| `make app`, `make install DESTDIR=…` | Builds the command and the window, and puts them where a package has them | GTK 4.18 |
+| `make window` | The window: lints, every line, function and region reached by a test on a screen that nobody sees, and how long a person waits | GTK 4.18, xvfb, llvm-tools |
+| `make verify-install` | Installs into `target/stage`, tries the program there, and compares the files and the manual page with what they must be | GTK 4.18; groff for the layout of the page |
 | `scripts/release.sh beonux-clock source` | Writes the archives of a release into `dist/`, and sends nothing | Rust, Git |
 | `make coverage` | Fails below 100 percent of lines, functions and regions | cargo-llvm-cov |
 | `make bench` | Times each public step, and fails when one is over its limit | Rust |
@@ -11,6 +13,8 @@
 | `make fuzz` | Runs each fuzz target for twenty seconds | nightly Rust, cargo-fuzz |
 | `make lean` | Checks the proofs of the rules | Lean, by elan |
 | `make licences` | Checks that every file names its licence | reuse |
+
+`cargo build` builds the library and the command alone and needs Rust only.
 
 `pre-commit install --hook-type pre-commit --hook-type pre-push` runs the quick checks before each commit and `make test` before each push.
 

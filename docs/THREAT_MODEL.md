@@ -6,7 +6,7 @@
 
 The alarms and timers of a person must not be lost, and nobody else on the computer must read when a person gets up. A file that is damaged or made to do harm must not stop the clock.
 
-The program has no network, no rights of its own and no unsafe code. It reads three things from outside: the time zones of the system, its own file, and what a person types.
+Clock has no network, no rights of its own and no unsafe code of its own. GTK, which draws the window, is a large library in C. Clock reads three things from outside: the time zones of the system, its own file, and what a person types.
 
 ## Threats
 
@@ -19,12 +19,15 @@ The program has no network, no rights of its own and no unsafe code. It reads th
 | T5 | The clock of the computer is set back or far ahead | A timer never shows more than a day or less than nothing | [Timer.lean](../proofs/ClockProofs/Timer.lean), the tests of [timer.rs](../src/timer.rs) |
 | T6 | A file that is too large | At most one megabyte is read | [system.rs](../src/system.rs) |
 | T7 | Somebody else on the computer reads the alarms | Only the person can open the file | `nobody_else_can_read_when_a_person_gets_up` in [tests.rs](../src/system/tests.rs) |
+| T8 | A name that a person typed becomes a command | systemd gets the moment and fixed words only, and `pw-play` the file of one of four sounds. No shell is asked | `commands` in [plan.rs](../src/plan.rs), `written` in [sound.rs](../app/src/sound.rs) |
+| T9 | A change hides an alarm that was to ring | What was to ring in the meantime is looked for before each change | `change` in [session.rs](../app/src/session.rs) |
 
 ## What is not stopped
 
 - **Another program of the same person.** It can read and change the file, and send a sign to whoever follows.
 - **The clock of the computer.** Whoever may set it moves every alarm.
-- **A computer that is off.** Nothing here can turn it on.
+- **A computer that is off or asleep.** Nothing here turns it on or wakes it.
+- **Whoever stands at the open computer.** The card that rings shows the name of the alarm.
 
 ## Reports
 

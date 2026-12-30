@@ -12,8 +12,8 @@ authors:
 repository-code: https://github.com/beonux/beonux-clock
 url: https://github.com/beonux/beonux-clock
 abstract: >-
-  World times with sunrise and sunset, alarms, timers and a stopwatch:
-  the part of the Beonux Clock without a window.
+  Clock for the Beonux desktop: world times with sunrise and sunset,
+  alarms, a stopwatch and timers.
 keywords:
   - clock
   - alarm

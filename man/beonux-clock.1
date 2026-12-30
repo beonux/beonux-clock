@@ -8,13 +8,16 @@ beonux-clock \- world times, alarms, timers and a stopwatch
 .br
 .B beonux-clock status \-\-follow
 .br
+.B beonux-clock plan
+.br
 .B beonux-clock \-\-version
 .br
 .B beonux-clock \-\-help
 .SH DESCRIPTION
 The program says what the Clock of Beonux knows: the next alarm, the timers, the stopwatch, and the time, sunrise and sunset of each city.
 It writes one line of JSON, for a bar or another program.
-Nothing rings yet, and there is no window yet.
+The window is a program of its own,
+.BR beonux-clock-window .
 .SH COMMANDS
 .TP
 .B status \-\-json
@@ -22,6 +25,10 @@ Write everything as one line of JSON.
 .TP
 .B status \-\-follow
 Write the same line, and again after each change, until nobody reads any more.
+.TP
+.B plan
+Ask systemd to ring at the next alarm or timer.
+The window does so after each change, and beonux-clock.service at each sign-in.
 .TP
 .B \-\-version
 Write the version.
@@ -47,13 +54,16 @@ The folder with the sockets of those who follow.
 .TP
 .I ~/.local/state/beonux-clock/clock.txt
 Alarms, timers, rounds and cities, one in each line.
+.TP
+.I /usr/lib/systemd/user/beonux-clock.service
+Plans the next ring when a person signs in.
 .SH EXIT STATUS
 .TP
 .B 0
 All is right.
 .TP
 .B 1
-A file cannot be read, or nobody can follow.
+A file cannot be read, nobody can follow, or systemd does not keep the plan.
 .TP
 .B 2
 The call is wrong.

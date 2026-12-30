@@ -1,6 +1,6 @@
 # Architecture of beonux-clock
 
-The part without a window decides everything: what time it is where, what rings next, how much is left. A window and a bar only show it. No function of the library asks for the time itself, but for `system::now`, so a test decides what time it is.
+The library decides everything: what time it is where, what rings next, how much is left. The window and a bar only show it. No function of the library asks for the time itself, but for `system::now`, so a test decides what time it is.
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 48, "rankSpacing": 76}}}%%
@@ -10,22 +10,29 @@ flowchart TB
     RULES["<b>Rules</b><br/>zone.rs, sun.rs, alarm.rs, timer.rs, watch.rs"]:::security
     STATUS["<b>State as JSON</b><br/>status.rs"]:::control
     READER["<b>Another program</b><br/>follows the lines"]:::ingress
+    WINDOW["<b>Window</b><br/>app/, shows, changes and rings"]:::control
+    PLAN["<b>systemd</b><br/>starts the window at the next ring"]:::ingress
     ZONES --> RULES
     FILE --> RULES
     RULES --> STATUS
     STATUS --> READER
+    RULES --> WINDOW
+    WINDOW --> FILE
+    WINDOW --> PLAN
+    PLAN --> WINDOW
     classDef ingress fill:#E8F0FE,stroke:#1D4ED8,stroke-width:2px,color:#0F172A
     classDef control fill:#FEF3E2,stroke:#9A4A00,stroke-width:2px,color:#0F172A
     classDef security fill:#E7F6EC,stroke:#166534,stroke-width:2px,color:#0F172A
     classDef storage fill:#EEF2F6,stroke:#334155,stroke-width:2px,color:#0F172A
 ```
 
-Figure 1. How the state comes about - the rules read the time zones of the
-system and the file of the person, and the command says the result to another
+Figure 1. How the parts work together - the rules read the time zones of the
+system and the file of the person. The window shows the result, writes each
+change and asks systemd for the next ring. The command says the same to another
 program as one line of JSON.
 
 **Legend:** blue is outside the clock, grey is what it keeps, green are the
-rules, amber is what it says. A solid line shows where data goes.
+rules, amber is what shows or says the result. A solid line shows where data goes.
 
 **Terms & units:** JSON: a text format for data. Moments are in seconds since
 1970, and in milliseconds for timers and the stopwatch.
@@ -40,7 +47,22 @@ rules, amber is what it says. A solid line shows where data goes.
 | `src/book.rs` | What the clock remembers, as a text |
 | `src/status.rs` | The same as JSON |
 | `src/system.rs` | The only part that touches files, sockets and the clock of the computer |
+| `src/plan.rs` | Asks systemd for the next ring |
+| `src/tone.rs` | Calculates the four sounds, so that no recording comes with the program |
 | `src/cli.rs`, `src/main.rs` | The command |
+| `app/src/session.rs`, `app/src/say.rs` | What the window knows and says, without a widget |
+| `app/src/window.rs`, `app/src/page/` | The window and its four pages |
+| `app/src/card.rs`, `app/src/sound.rs` | The card that rings, and what is heard |
+
+The library and the command have no other crates. The window has GTK, and beonux-common for the colours and the translations.
+
+## How it rings
+
+After each change the window asks systemd for one timer of the session, `beonux-clock-next`, at the next alarm or timer. That starts `beonux-clock-window --ring`. If the window is open already, the running program gets the word instead, so nothing rings twice.
+
+systemd forgets the timer when the person signs out. `beonux-clock.service` runs `beonux-clock plan` at the next sign-in. A timer of a person cannot wake a sleeping computer: Linux keeps that for the system.
+
+`pw-play` of PipeWire plays the sound, for at most ten minutes. The card stays until somebody has seen it.
 
 ## How a change gets round
 

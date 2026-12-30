@@ -7,7 +7,7 @@
 <h1 align="center">beonux-clock</h1>
 
 <p align="center">
-  World times, alarms, timers and a stopwatch: the part of the Beonux Clock without a window. In preparation.
+  Clock for the Beonux desktop: world times, alarms, a stopwatch and timers. In preparation.
 </p>
 
 <p align="center">
@@ -65,27 +65,25 @@ cd beonux-clock
 make build
 ```
 
-The program is then `target/release/beonux-clock`. `sudo make install` puts it and its manual page under `/usr/local`; [the page for packagers](docs/PACKAGING.md) says more.
+The window is then `target/release/beonux-clock-window`, and the command `target/release/beonux-clock`. `sudo make install` puts both under `/usr`, with the menu entry; [the page for packagers](docs/PACKAGING.md) says more.
 
 ---
 
 ## Requirements
 
-Rust 1.85 or later, the version of Debian Stable, Git and Make. The program uses no other crates. To run it needs Linux with its time zones in `/usr/share/zoneinfo`, which most distributions call `tzdata`.
+Linux with systemd, PipeWire and GTK 4.18 or later. To build it needs Rust 1.92 or later, Git, Make and the headers of GTK. The time zones come from `/usr/share/zoneinfo`, which most distributions call `tzdata`.
+
+The library and the command alone need no GTK and no other crates, and build with Rust 1.85, the version of Debian Stable: `cargo build --release`.
 
 ---
 
 ## Quick Start
 
 ```sh
-./target/release/beonux-clock status --json
+./target/release/beonux-clock-window
 ```
 
-```text
-{"version":1,"now":1798661520,"next_alarm":null,"timers":[],"stopwatch":{"since_ms":null,"before_ms":0},"cities":[]}
-```
-
-The line has the next alarm, the timers, the stopwatch and the cities, for a bar or another program. [The user manual](docs/USER-MANUAL.md) says what each part means.
+Type the name of a city to see its time, `7:30 Get up` for an alarm, or `10 min tea` for a timer. [The user manual](docs/USER-MANUAL.md) has the rest.
 
 ---
 
@@ -133,12 +131,14 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 
 | Area | Capability | Status |
 | :--- | :--- | :--- |
-| World times | Time, day, sunrise and sunset of each city, without a network | Library and command |
-| Alarms | Once or on days of the week, with a name and "9 minutes more" | Library; nothing rings yet |
-| Timers | Several at once, each up to a day | Library; nothing rings yet |
-| Stopwatch | Up to 999 rounds, with the fastest and the slowest | Library |
-| Typing | `7:30 Get up`, `6 pm`, `7h30 Marché`, `10 min tea` | Library |
-| Window | The four pages of the Clock | Being built |
+| World times | Time, day, sunrise and sunset of each city, without a network | Ready |
+| Alarms | Once or on days of the week, with a name, a sound and "9 minutes more" | Ready |
+| Timers | Several at once, each up to a day, with a name | Ready |
+| Stopwatch | Up to 999 laps, with the fastest and the slowest | Ready |
+| Ringing | Also while the window is closed, as systemd starts it | Ready |
+| Other programs | Everything as one line of JSON, once or after each change | Ready |
+| Languages | English and French | Ready |
+| Sleep | An alarm wakes a sleeping computer | Not there |
 
 ---
 
@@ -146,7 +146,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 
 | Project | Start here for | What you get | What you need |
 | :--- | :---: | :---: | :---: |
-| beonux-clock | The clock of a bar or a program in Rust | A library and one line of JSON | Rust |
+| beonux-clock | A clock that also speaks to other programs | Window, command and Rust library | GTK, systemd, PipeWire |
 | GNOME Clocks | A finished clock with a window | World times, alarms, timers, stopwatch | GTK, libadwaita |
 | systemd timers | Starting a program at a time | Units that wake the computer | systemd |
 
@@ -158,6 +158,7 @@ See [the comparison](docs/COMPARISON.md) for the limits.
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
+| Open the window at the page with 99 alarms | 81 ms | Ryzen AI 9 HX 370, 30 December 2026 |
 | The state with 99 alarms, timers and cities | 493 µs | Ryzen AI 9 HX 370, 30 December 2026 |
 
 See [every step and how to measure it](docs/BENCHMARKS.md).
@@ -165,6 +166,14 @@ See [every step and how to measure it](docs/BENCHMARKS.md).
 ---
 
 ## Features
+
+### Type it as you say it
+
+`7:30 Get up`, `6 pm`, `1930 train` and `7h30 Marché` are alarms. `10 min tea`, `1h30` and `1:30 egg` are timers. English and French forms work in both languages.
+
+### It rings while the window is closed
+
+After each change the clock asks systemd to start it at the next alarm or timer. When it could not ring in time, as the computer was off or asleep, it says so without a sound.
 
 ### The time zones of your system
 
@@ -197,6 +206,7 @@ The clock remembers everything in one short text file. A line that is damaged co
 ## Examples
 
 ```sh
+beonux-clock-window --page=timers
 beonux-clock status --json
 beonux-clock status --follow
 ```
@@ -214,7 +224,7 @@ assert_eq!(length("10 min tea"), Some((600, "tea".into())));
 
 ## When not to use beonux-clock
 
-Do not rely on it to wake you: no part of it rings yet. It does not set the clock of the computer, and it knows only cities that have a time zone of their own.
+It does not wake a sleeping computer and does not turn one on, so do not rely on it alone when you must get up. It rings only while you are signed in. It does not set the clock of the computer, and it knows only cities that have a time zone of their own.
 
 ---
 
@@ -231,13 +241,13 @@ make coverage
 
 ## Security
 
-The program reads the time zones and its own file, and opens no network connection. It holds no unsafe code. [The threat model](docs/THREAT_MODEL.md) says what it protects. Use the [security policy](SECURITY.md) for vulnerability reports.
+Clock reads the time zones and its own file, and opens no network connection. It holds no unsafe code of its own. [The threat model](docs/THREAT_MODEL.md) says what it protects. Use the [security policy](SECURITY.md) for vulnerability reports.
 
 ---
 
 ## Documentation
 
-- [User manual](docs/USER-MANUAL.md): the command, its JSON and the file
+- [User manual](docs/USER-MANUAL.md): the window, the command, its JSON and the file
 - [How it is built](docs/ARCHITECTURE.md)
 - [Threat model](docs/THREAT_MODEL.md)
 - [Plan](docs/IMPLEMENTATION-PLAN.md): what is done and what is left
