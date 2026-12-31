@@ -9,7 +9,7 @@ arch=('x86_64' 'aarch64')
 url='https://github.com/beonux/beonux-clock'
 license=('MIT OR Apache-2.0')
 depends=('gcc-libs' 'glib2' 'glibc' 'gtk4>=1:4.18' 'pipewire-audio' 'systemd' 'tzdata')
-makedepends=('cargo')
+makedepends=('cargo' 'python')
 # Cargo strips the programs.
 options=('!debug' '!lto')
 source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz"
@@ -38,6 +38,8 @@ check() {
 package() {
     _enter
     make install DESTDIR="$pkgdir"
+    # Most crates ask that their licence goes along with the program.
+    python3 -I scripts/crate_licences.py > "$pkgdir/usr/share/licenses/$pkgname/crates.txt"
     # After each sign-in the next alarm has to be planned again.
     systemctl --root="$pkgdir" --global enable beonux-clock.service
 }

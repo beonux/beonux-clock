@@ -63,7 +63,10 @@ uninstall:
 		"$(DESTDIR)$(PREFIX)/share/man/man1/beonux-clock-window.1" \
 		"$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-clock" \
 		"$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-clock-window"
-	@rm -rf "$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock"
+	@rm -f "$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock/MIT.txt" \
+		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock/Apache-2.0.txt"
+	@# A folder goes only when it is empty: what somebody else put there stays.
+	@rmdir "$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock" 2>/dev/null || true
 
 verify-install:
 	@rm -rf target/stage
@@ -73,8 +76,12 @@ verify-install:
 	@python3 -I scripts/check_manual.py man/beonux-clock-window.1 target/stage/usr/bin/beonux-clock-window --help-all
 	@python3 -I scripts/check_completions.py target/stage/usr/bin/beonux-clock
 	@python3 -I scripts/check_completions.py target/stage/usr/bin/beonux-clock-window
+	@touch target/stage/usr/share/licenses/beonux-clock/of-somebody-else
+	@$(MAKE) --no-print-directory uninstall PREFIX=/usr DESTDIR="$(CURDIR)/target/stage"
+	@rm target/stage/usr/share/licenses/beonux-clock/of-somebody-else # it stayed, or this fails
 	@$(MAKE) --no-print-directory uninstall PREFIX=/usr DESTDIR="$(CURDIR)/target/stage"
 	@python3 -I scripts/check_install.py target/stage --gone
+	@test ! -e target/stage/usr/share/licenses/beonux-clock
 
 window:
 	@cargo clippy -p beonux-clock-app --all-targets --locked -- -D warnings

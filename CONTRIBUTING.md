@@ -15,4 +15,4 @@ The zones come from your system and not from this repository. If `date` is wrong
 
 ## Typography
 
-Write command output as plain terminal text. Use Beonux Sans in illustrated release notes. [Beonux typography standard](https://github.com/beonux/beonux-fonts/blob/feat/v0.0.1/docs/TYPOGRAPHY.md).
+Write command output as plain terminal text. Use Beonux Sans in illustrated release notes. [Beonux typography standard](https://github.com/beonux/beonux-fonts/blob/main/docs/TYPOGRAPHY.md).

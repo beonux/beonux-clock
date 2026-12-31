@@ -36,7 +36,7 @@ The last line asks GitHub whether our release workflow built the file.
 
 | To build | To run |
 | :--- | :--- |
-| Rust 1.92 or later, make, pkg-config | systemd, for alarms while the window is closed |
+| Rust 1.92 or later, make, pkg-config, Python 3 | systemd, for alarms while the window is closed |
 | GTK 4.18 or later, with its headers | GTK 4.18 or later |
 | | `pw-play` of PipeWire, for the sounds |
 | | The time zones in `/usr/share/zoneinfo` |
@@ -79,7 +79,7 @@ Our recipe for Arch does this inside the package. That for Debian does not yet, 
 | `lib/systemd/user/beonux-clock.service` | Plans the next alarm at sign-in |
 | `share/man/man1/beonux-clock.1`, `beonux-clock-window.1` | The manual pages |
 | `share/bash-completion/completions/`, `share/fish/vendor_completions.d/`, `share/zsh/site-functions/` | What each shell offers on Tab |
-| `share/licenses/beonux-clock/` | The licences |
+| `share/licenses/beonux-clock/` | The licences. The recipes add `crates.txt`, with the licence text of every crate inside the program, as most of them ask |
 
 The prefix is `/usr`. Another one, `make install PREFIX=/usr/local`, is written into the unit as well.
 
