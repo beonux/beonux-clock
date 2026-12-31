@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - Unreleased
 
+- The check for functions that are hard to read measures every Rust and Python file that git knows. It had a list of folders.
 - Add time zones, read from the files of the system, and the calendar.
 - Add cities with sunrise and sunset, from the list of the system.
 - Add alarms, timers and a stopwatch with rounds.
