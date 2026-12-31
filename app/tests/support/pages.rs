@@ -259,6 +259,31 @@ fn hand<T: IsA<gtk::EventController> + IsA<gtk::glib::Object>>(wheel: &Wheel) ->
     all.next().expect("the wheel listens")
 }
 
+/// No line of the last number stays: each drawing of a wheel is another one all over it, so the
+/// screen takes all of it anew.
+pub fn draws_all_of_a_wheel() {
+    let stage = Stage::new("sheet");
+    let window = stage.usual("timers");
+    let wheel = &window.timers.maker.wheels[1];
+    let sheet = || {
+        let snapshot = gtk::Snapshot::new();
+        let (width, height) = (wheel.width().into(), wheel.height().into());
+        gtk::WidgetPaintable::new(Some(wheel)).snapshot(&snapshot, width, height);
+        let drawn = snapshot.to_node()?.serialize();
+        let drawn = String::from_utf8_lossy(&drawn).into_owned();
+        let sheet = drawn.split("color {").nth(1)?.split('}').next()?.to_owned();
+        Some(sheet)
+    };
+    until("the wheel is drawn", || sheet().is_some());
+    let first = sheet().unwrap();
+    let bounds = format!("bounds: 0 0 {} {};", wheel.width(), wheel.height());
+    assert!(first.contains(&bounds), "{first}");
+    wheel.queue_draw();
+    until("another sheet", || {
+        sheet().is_some_and(|sheet| sheet != first)
+    });
+}
+
 pub fn turns_a_wheel() {
     let stage = Stage::new("wheel");
     let window = stage.usual("timers");

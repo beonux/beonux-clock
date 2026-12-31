@@ -20,7 +20,7 @@ mod stage;
 /// A name, and what is tried.
 type Try = (&'static str, fn());
 
-const TRIES: [Try; 26] = [
+const TRIES: [Try; 27] = [
     ("a city that is typed gets a row", pages::adds_a_city),
     ("a city goes away again", pages::removes_a_city),
     (
@@ -34,6 +34,10 @@ const TRIES: [Try; 26] = [
         pages::changes_an_alarm,
     ),
     ("a wheel turns under every hand", pages::turns_a_wheel),
+    (
+        "a wheel is drawn anew all over",
+        pages::draws_all_of_a_wheel,
+    ),
     ("a chosen sound is heard once", pages::hears_a_sound),
     ("one press starts a timer", pages::starts_a_timer),
     ("the wheels start a timer", pages::starts_with_the_wheels),

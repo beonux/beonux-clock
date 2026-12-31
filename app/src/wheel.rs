@@ -52,6 +52,8 @@ mod imp {
         /// The wheel that gets the keys when nothing more can follow here.
         pub(super) next: glib::WeakRef<super::Wheel>,
         pub(super) turns: Cell<bool>,
+        /// Whether the wheel was drawn an odd number of times.
+        pub(super) is_odd: Cell<bool>,
         pub(super) heard: RefCell<Vec<Heard>>,
     }
 
@@ -73,6 +75,7 @@ mod imp {
         }
 
         fn snapshot(&self, snapshot: &gtk::Snapshot) {
+            self.obj().cover(snapshot);
             self.obj().paint(snapshot);
         }
     }
@@ -334,6 +337,17 @@ impl Wheel {
         } else {
             whole - NEAR
         }
+    }
+
+    /// A sheet that nobody sees, over all of the wheel and each time another one. GTK draws again
+    /// only where something changed. Around letters that are squeezed that is a little too small,
+    /// so a line of the last number stayed.
+    fn cover(&self, snapshot: &gtk::Snapshot) {
+        let is_odd = !self.imp().is_odd.get();
+        self.imp().is_odd.set(is_odd);
+        let sheet = gdk::RGBA::new(0.0, 0.0, 0.0, if is_odd { 0.0005 } else { 0.001 });
+        let all = graphene::Rect::new(0.0, 0.0, self.width() as f32, self.height() as f32);
+        snapshot.append_color(&sheet, &all);
     }
 
     fn paint(&self, snapshot: &gtk::Snapshot) {

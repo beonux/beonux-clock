@@ -18,3 +18,4 @@ All notable changes to this project will be documented in this file.
 - Keep the sound of an alarm one word, so that no part of it moves into the name. A fuzz target found this.
 - Let only the person read the file with the alarms.
 - Add a user manual, a manual page, recipes for Arch and Debian, and a release on trial with a list of its parts.
+- Draw a wheel anew all over when it turns. A thin line of the last number could stay beside the new one.
