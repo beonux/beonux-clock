@@ -23,11 +23,17 @@ scrolledwindow > undershoot.bottom { background-image: linear-gradient(to top, v
 .place .digits { min-width: 144px; }
 .narrow .place .digits { min-width: 89px; font-size: 29px; font-weight: 400; }
 .large { font-family: "Beonux Display", "Beonux Sans"; font-size: 76px; font-weight: 300; line-height: 1; }
-.narrow .large.long { font-size: 47px; }
+.narrow .large.long, .slim .large { font-size: 47px; }
+/* A quarter of a small screen is as narrow as this. */
+.slim .below { padding: 0 13px 21px; }
+.slim .tabs { margin: 5px 8px 13px; }
+.slim .lap-row, .slim .wheels { border-spacing: 3px; }
+.slim .maker .heading { margin: 0; font-size: 13px; }
 
 /* The wheels, over a band that shows what is chosen. */
 wheel { font-size: 21px; font-weight: 400; color: var(--bx-text); border-radius: 13px; }
 wheel:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }
+.wheels { border-spacing: 8px; }
 .band { min-height: 34px; border-radius: 13px; background: var(--bx-raised); }
 .maker .heading { margin: 0 13px 0 0; }
 .deck { margin: 0 0 13px; }
@@ -45,7 +51,7 @@ wheel:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }
 button.open { padding: 0; border: none; border-radius: 8px; background: none; box-shadow: none; color: inherit; font-weight: inherit; }
 button.open:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 2px; }
 .running { margin: 0 0 5px; }
-.lap-row { min-height: 34px; padding: 0; border-top: 1px solid var(--bx-rim); }
+.lap-row { border-spacing: 13px; min-height: 34px; padding: 0; border-top: 1px solid var(--bx-rim); }
 .pace { color: var(--bx-accent); font-weight: 600; }
 
 /* The card that rings. Its buttons are large, for a hand that is still asleep. */

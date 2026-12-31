@@ -83,14 +83,14 @@ pub fn tour() {
 /// Nothing goes beyond the edge of the window.
 fn assert_that_all_fits(window: &gtk::ApplicationWindow, page: &str) {
     let width = window.width() as f32;
-    for widget in seen(window) {
+    let cut = seen(window).into_iter().filter_map(|widget| {
         let place = widget.compute_bounds(window).unwrap();
-        let ends = place.x() + place.width();
-        assert!(
-            place.x() >= -1.0 && ends <= width + 1.0,
-            "{page}: {widget:?} {place:?}"
-        );
-    }
+        let (from, to) = (place.x(), place.x() + place.width());
+        let words = || (widget.css_name(), widget.css_classes(), texts(&widget));
+        (from < -1.0 || to > width + 1.0).then(|| (from, to, words()))
+    });
+    let cut: Vec<_> = cut.collect();
+    assert!(cut.is_empty(), "{page}: {cut:?}");
     let labels = seen(window)
         .into_iter()
         .filter_map(|one| one.downcast::<gtk::Label>().ok());
@@ -103,34 +103,40 @@ fn assert_that_all_fits(window: &gtk::ApplicationWindow, page: &str) {
     }
 }
 
+/// Every page of a window that is as wide as this, with its wheels and what a press opens.
+fn look_at_all(window: &beonux_clock_app::window::Window, at: &str) {
+    let look = |name: &str| {
+        super::stage::for_a_while(std::time::Duration::from_millis(100));
+        assert_that_all_fits(&window.window, &format!("{name} {at}"));
+        shoot(&window.window, &format!("narrow-{at}-{name}"));
+    };
+    for page in PAGES {
+        window.go(page);
+        look(page);
+    }
+    press(&window.timers.all, "Tea, 5 min");
+    look("open");
+    press(&window.timers.all, "Tea, 5 min");
+    window.begin("alarms");
+    look("wheels");
+    window.alarms.leave();
+}
+
+/// A phone, a quarter and a half of a small screen, and a wide window. A quarter and a half once
+/// had no room for the buttons that start something.
 pub fn narrow() {
     for locale in ["en_GB.UTF-8", "fr_FR.UTF-8"] {
         let stage = Stage::with("narrow", locale, drawn);
         let window = stage.open("world", (390, 631));
         until("it is narrow", || window.window.has_css_class("narrow"));
-        assert_eq!(window.window.width(), 390, "{locale}");
         assert!(window.frame.ways[1][0].is_mapped() && !window.frame.ways[0][0].is_mapped());
-        for page in PAGES {
-            window.go(page);
-            super::stage::for_a_while(std::time::Duration::from_millis(100));
-            assert_that_all_fits(&window.window, page);
-            shoot(&window.window, &format!("narrow-{}-{page}", &locale[..2]));
+        for width in [390, 302, 612, 900] {
+            window.window.set_default_size(width, 631);
+            until("it has its width", || window.window.width() == width);
+            look_at_all(&window, &format!("{}-{width}", &locale[..2]));
+            assert_eq!(window.window.width(), width, "{locale}");
         }
-        press(&window.timers.all, "Tea, 5 min");
-        super::stage::for_a_while(std::time::Duration::from_millis(100));
-        assert_that_all_fits(&window.window, "a timer that is open");
-        shoot(&window.window, &format!("narrow-{}-open", &locale[..2]));
-        window.begin("alarms");
-        super::stage::for_a_while(std::time::Duration::from_millis(100));
-        assert_that_all_fits(&window.window, "wheels");
-        shoot(&window.window, &format!("narrow-{}-wheels", &locale[..2]));
-        window.window.set_default_size(900, 631);
-        until("it is wide", || window.frame.ways[0][0].is_mapped());
-        for page in PAGES {
-            window.go(page);
-            super::stage::for_a_while(std::time::Duration::from_millis(50));
-            assert_that_all_fits(&window.window, page);
-        }
+        assert!(window.frame.ways[0][0].is_mapped(), "it is wide");
     }
 }
 

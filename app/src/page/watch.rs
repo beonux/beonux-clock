@@ -36,7 +36,6 @@ pub struct Stopwatch {
 fn row() -> (gtk::Box, [gtk::Label; 4]) {
     let parts = ["name", "pace", "heading even", "note even"].map(line);
     let all = gtk::Box::builder()
-        .spacing(13)
         .css_classes(["lap-row"])
         .homogeneous(true)
         .build();

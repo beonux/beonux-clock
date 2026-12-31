@@ -14,7 +14,7 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 
 use crate::card::{calls, Card};
-use crate::frame::{Frame, NARROW, WAYS};
+use crate::frame::{Frame, WAYS};
 use crate::page::alarms::Alarms;
 use crate::page::timers::{left, Timers};
 use crate::page::watch::Stopwatch;
@@ -25,6 +25,22 @@ use crate::sound::Sound;
 
 /// The rules of this window, behind those that all apps share.
 pub const STYLE: &str = include_str!("style.css");
+
+/// Below this width, that of a phone, digits and margins are smaller. A quarter of a screen of
+/// 1280 points is 304 wide.
+const SLIM: i32 = 377;
+
+/// How the parts stand in the window.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Form {
+    /// The ways beside the page.
+    #[default]
+    Wide,
+    /// The ways below the page.
+    Narrow,
+    /// The same, and everything takes less room.
+    Slim,
+}
 
 /// What a word asks of the window.
 type Deed = fn(&Window, &str);
@@ -65,6 +81,9 @@ pub struct Window {
     pub watch: Rc<Stopwatch>,
     session: Rc<Session>,
     minute: Cell<i64>,
+    /// The least width in which the ways stand beside the page.
+    wide: Cell<i32>,
+    form: Cell<Form>,
 }
 
 impl Clock {
@@ -194,6 +213,8 @@ impl Window {
             watch: Stopwatch::new(link),
             session,
             minute: Cell::default(),
+            wide: Cell::default(),
+            form: Cell::default(),
         });
         let pages = [
             &own.world.all,
@@ -206,7 +227,9 @@ impl Window {
         }
         own.act();
         own.measure();
-        own.turn(false);
+        // With its digits, so that it tells how wide it is before it is seen.
+        own.watch.show();
+        own.turn(Form::Wide);
         own.go("world");
         own.window.connect_map(|window| {
             let window = window.downgrade();
@@ -339,23 +362,42 @@ impl Window {
             let own = own.clone();
             // Nothing may change its place while GTK gives out the places.
             glib::idle_add_local_once(move || {
-                own.upgrade()
-                    .iter()
-                    .for_each(|own| own.turn(width < NARROW));
+                own.upgrade().iter().for_each(|own| own.fit(width));
             });
         });
     }
 
-    fn turn(&self, is_narrow: bool) {
+    /// Below what the pages need beside the ways, the ways go to the lower edge, near the thumb.
+    fn fit(&self, width: i32) {
+        if self.form.get() == Form::Wide {
+            self.wide.set(self.frame.needs());
+        }
+        let form = if width < SLIM {
+            Form::Slim
+        } else if width < self.wide.get() {
+            Form::Narrow
+        } else {
+            Form::Wide
+        };
+        if self.form.replace(form) != form {
+            self.turn(form);
+        }
+    }
+
+    fn turn(&self, form: Form) {
+        let (is_narrow, is_slim) = (form != Form::Wide, form == Form::Slim);
         self.frame.turn(is_narrow);
         self.world.turn(is_narrow);
         self.watch.deck.turn(is_narrow);
-        self.alarms.maker.turn(is_narrow);
-        self.timers.maker.turn(is_narrow);
-        if is_narrow {
-            self.window.add_css_class("narrow");
-        } else {
-            self.window.remove_css_class("narrow");
+        for maker in [&self.alarms.maker, &self.timers.maker] {
+            maker.turn(is_narrow, is_slim);
+        }
+        for (class, is_on) in [("narrow", is_narrow), ("slim", is_slim)] {
+            if is_on {
+                self.window.add_css_class(class);
+            } else {
+                self.window.remove_css_class(class);
+            }
         }
     }
 
@@ -365,6 +407,11 @@ impl Window {
         // Whoever travels gets the time of the new place within a minute.
         if self.minute.replace(now.div_euclid(60_000)) != now.div_euclid(60_000) {
             self.session.arrive();
+            // With its first hour the stopwatch needs more room.
+            let width = self.frame.ruler.width();
+            if width > 0 {
+                self.fit(width);
+            }
         }
         match self.frame.page().as_str() {
             "world" => self.world.show(),

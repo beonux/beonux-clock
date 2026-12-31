@@ -21,8 +21,8 @@ pub const WAYS: [(&str, &str, Glyph); 4] = [
     ("stopwatch", "Stopwatch", Glyph::Watch),
     ("timers", "Timers", Glyph::Timer),
 ];
-/// Below this width the ways go to the lower edge, near the thumb.
-pub const NARROW: i32 = 620;
+/// The least width of the window. A quarter of a screen of 1280 points is 304.
+const LEAST: i32 = 300;
 
 /// Makes a way from its symbol and its name.
 type Make = fn(&gtk::Widget, &str) -> Way;
@@ -40,6 +40,7 @@ pub struct Frame {
     pub ruler: gtk::DrawingArea,
     /// Tells that something could not be kept.
     pub trouble: gtk::Label,
+    base: gtk::Box,
     side: gtk::Box,
     tabs: gtk::Box,
     top: gtk::WindowHandle,
@@ -109,7 +110,7 @@ fn room(base: &gtk::Box) -> gtk::ScrolledWindow {
         .child(base)
         .hscrollbar_policy(gtk::PolicyType::External)
         .vscrollbar_policy(gtk::PolicyType::Never)
-        .min_content_width(360)
+        .min_content_width(LEAST)
         .build()
 }
 
@@ -153,6 +154,7 @@ impl Frame {
             ways: [buttons(beside), buttons(below)],
             ruler,
             trouble,
+            base,
             side,
             tabs,
             top,
@@ -174,6 +176,12 @@ impl Frame {
     #[must_use]
     pub fn page(&self) -> String {
         self.pages.visible_child_name().unwrap_or_default().into()
+    }
+
+    /// The room that all parts need beside each other, in this language and size of text.
+    #[must_use]
+    pub fn needs(&self) -> i32 {
+        self.base.measure(Orientation::Horizontal, -1).0
     }
 
     /// Put the ways where this width has room for them.

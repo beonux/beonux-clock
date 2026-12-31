@@ -41,6 +41,7 @@ pub struct Maker {
     pub days: Vec<gtk::ToggleButton>,
     /// Takes away what is being changed.
     pub remove: gtk::Button,
+    ring: gtk::Grid,
     repeat: gtk::Box,
     last: gtk::Box,
 }
@@ -53,7 +54,7 @@ fn wheels(all: &[(Wheel, String)]) -> gtk::Overlay {
         .build();
     let row = gtk::Box::builder()
         .halign(gtk::Align::Center)
-        .spacing(8)
+        .css_classes(["wheels"])
         .build();
     for two in all.windows(2) {
         two[0].0.lead_to(&two[1].0);
@@ -77,10 +78,18 @@ fn wheels(all: &[(Wheel, String)]) -> gtk::Overlay {
     over
 }
 
+/// Put so many days beside each other.
+fn lay(ring: &gtk::Grid, days: &[gtk::ToggleButton], count: i32) {
+    for (at, day) in (0..).zip(days) {
+        ring.remove(day);
+        ring.attach(day, at % count, at / count, 1, 1);
+    }
+}
+
 /// A circle for each day of the week.
-fn days(link: &Link) -> (gtk::Box, Vec<gtk::ToggleButton>) {
-    let ring = gtk::Box::builder()
-        .homogeneous(true)
+fn days(link: &Link) -> (gtk::Grid, Vec<gtk::ToggleButton>) {
+    let ring = gtk::Grid::builder()
+        .column_homogeneous(true)
         .css_classes(["days"])
         .build();
     let days = say::SHORT.iter().zip(say::DAYS).map(|(short, name)| {
@@ -91,10 +100,12 @@ fn days(link: &Link) -> (gtk::Box, Vec<gtk::ToggleButton>) {
             .build();
         ground(&day, false);
         day.update_property(&[Property::Label(&link.session.say(name))]);
-        ring.append(&day);
         day
     });
-    let days = days.collect();
+    let days: Vec<_> = days.collect();
+    for (at, day) in (0..).zip(&days) {
+        ring.attach(day, at, 0, 1, 1);
+    }
     (ring, days)
 }
 
@@ -139,6 +150,7 @@ impl Maker {
             sounds,
             days,
             remove,
+            ring,
             repeat,
             last,
         });
@@ -161,9 +173,11 @@ impl Maker {
     }
 
     /// Where the window is narrow, the buttons stand below the wheels and the days below their
-    /// name.
-    pub fn turn(&self, is_narrow: bool) {
+    /// name. Where it is slim, the days need two rows.
+    pub fn turn(&self, is_narrow: bool, is_slim: bool) {
         self.deck.turn(is_narrow);
+        self.name.set_width_request(if is_slim { 144 } else { 233 });
+        lay(&self.ring, &self.days, if is_slim { 4 } else { 7 });
         let (way, gap) = if is_narrow {
             (Orientation::Vertical, 0)
         } else {

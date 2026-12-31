@@ -233,6 +233,10 @@ impl World {
         left.append(&gap);
         left.append(&low);
         name.set_hexpand(true);
+        for words in [&gap, &low] {
+            words.set_ellipsize(gtk::pango::EllipsizeMode::None);
+            words.set_wrap(true);
+        }
         time.set_ellipsize(gtk::pango::EllipsizeMode::None);
         time.set_xalign(1.0);
         let top = gtk::Box::new(Orientation::Horizontal, 0);
