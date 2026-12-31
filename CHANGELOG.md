@@ -13,7 +13,8 @@ All notable changes to this project will be documented in this file.
 ### Changes
 
 - Every page fits at half and at a quarter of a small screen, in English and French. The buttons that start a timer or the stopwatch were
-  cut off there. The window measures how much room its pages need, and a slim one has smaller digits.
+  cut off there. The window measures how much room its pages need, and a slim one has smaller digits. No word touches the end of a band
+  or of a button there, in French either.
 - The lock screen can say what rings and stop it: Clock tells it the time, never the name, and hears `stop` and `later`.
 - Quiet text by night and the accent by day are a shade clearer, so words reach 7 to 1 under the pointer too.
 - `make uninstall` takes away each file by its name, and a folder only when it is empty.

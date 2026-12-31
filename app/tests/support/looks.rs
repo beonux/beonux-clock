@@ -107,11 +107,27 @@ fn assert_that_all_fits(window: &gtk::ApplicationWindow, page: &str) {
     }
 }
 
+/// The words beside the wheels end before the band that lies behind them does.
+fn assert_that_the_band_holds_its_words(window: &gtk::ApplicationWindow, page: &str) {
+    let end = |widget: &gtk::Widget| {
+        let place = widget.compute_bounds(window).unwrap();
+        place.x() + place.width()
+    };
+    let is_of = |one: &gtk::Widget, class: &str| one.has_css_class(class);
+    for wheels in seen(window).iter().filter(|one| is_of(one, "wheels")) {
+        let words = seen(wheels);
+        let words = words.iter().filter(|one| is_of(one, "heading"));
+        let last = words.map(end).fold(0.0, f32::max);
+        assert!(last + 5.0 <= end(wheels), "{page}: {last}, {}", end(wheels));
+    }
+}
+
 /// Every page of a window that is as wide as this, with its wheels and what a press opens.
 fn look_at_all(window: &beonux_clock_app::window::Window, at: &str) {
     let look = |name: &str| {
         super::stage::for_a_while(std::time::Duration::from_millis(100));
         assert_that_all_fits(&window.window, &format!("{name} {at}"));
+        assert_that_the_band_holds_its_words(&window.window, &format!("{name} {at}"));
         shoot(&window.window, &format!("narrow-{at}-{name}"));
     };
     for page in PAGES {
