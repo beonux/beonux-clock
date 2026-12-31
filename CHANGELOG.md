@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - Unreleased
 
+### Highlights
+
+* **World times**: the time in your cities, with sunrise and sunset.
+* **Alarms that ring with the window closed**: the system starts the clock at the right moment, and no program waits in the background.
+* **Timers and a stopwatch**: set with a finger, the mouse, arrow keys or typed digits.
+
+### Changes
+
+- A release is described in the layout of the organisation: highlights, changes, checksums. Each package is built, installed,
+  used and taken away on Debian, Ubuntu, Fedora and Arch Linux before a release.
+- `KEYS.asc` has the owner's keys, and `docs/VERIFYING.md` says how to check a commit, a tag and a file with them.
+- bash, fish and zsh offer the options on Tab.
+- `beonux-clock-window` has a manual page and answers `--help`. A wrong option ends it; it opened the window before.
 - `docs/DEPENDENCIES.md` gives the reason for each package from elsewhere, and `make dependencies` fails when one has none. A security
   report gets an answer within 14 days.
 - The check for functions that are hard to read measures every Rust and Python file that git knows. It had a list of folders.

@@ -1,0 +1,14 @@
+#compdef beonux-clock
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+local -a commands=(
+    'status:Say everything as JSON'
+    'plan:Plan the next ring'
+)
+_arguments \
+    '--json[Write one line of JSON]' \
+    '--follow[Write a line after each change]' \
+    '--version[Show the version]' \
+    '--help[Show the help]' \
+    '1:command:{_describe command commands}' \
+    && return 0

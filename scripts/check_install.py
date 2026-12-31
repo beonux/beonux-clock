@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""Check an installation below /usr: the files that belong there, and that the program runs."""
+"""Check an installation below /usr: the files that belong there, and that the program runs. `--gone` checks that none is left."""
 
 import json
 import os
@@ -10,18 +10,29 @@ import tempfile
 from pathlib import Path
 
 stage = Path(sys.argv[1])
-wanted = {
+WANTED = {
     "usr/bin/beonux-clock",
     "usr/bin/beonux-clock-window",
     "usr/lib/systemd/user/beonux-clock.service",
     "usr/share/applications/org.beonux.Clock.desktop",
+    "usr/share/bash-completion/completions/beonux-clock",
+    "usr/share/bash-completion/completions/beonux-clock-window",
+    "usr/share/fish/vendor_completions.d/beonux-clock-window.fish",
+    "usr/share/fish/vendor_completions.d/beonux-clock.fish",
     "usr/share/licenses/beonux-clock/Apache-2.0.txt",
     "usr/share/licenses/beonux-clock/MIT.txt",
+    "usr/share/man/man1/beonux-clock-window.1",
     "usr/share/man/man1/beonux-clock.1",
+    "usr/share/zsh/site-functions/_beonux-clock",
+    "usr/share/zsh/site-functions/_beonux-clock-window",
 }
+wanted = set() if "--gone" in sys.argv else WANTED
 found = {str(path.relative_to(stage)) for path in stage.rglob("*") if path.is_file()}
 if found != wanted:
     raise SystemExit(f"installation: missing {sorted(wanted - found)}, not expected {sorted(found - wanted)}")
+if not wanted:
+    print("installation: nothing is left of it")
+    raise SystemExit
 program = stage / "usr/bin/beonux-clock"
 # The menu and systemd start programs that must be there.
 started = {

@@ -27,6 +27,15 @@ fn put(folder: &Path, name: &str, end: u8) {
     std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o700)).unwrap();
 }
 
+/// It says what it understands, and stops at what it does not.
+fn knows_its_options(command: &dyn Fn(&[&str]) -> Command) {
+    let told = command(&["--help"]).output().unwrap();
+    let help = String::from_utf8(told.stdout).unwrap();
+    assert!(help.contains("--page=PAGE"), "{help}");
+    assert!(help.contains("--ring"), "{help}");
+    assert_eq!(command(&["--rign"]).status().unwrap().code(), Some(1));
+}
+
 pub fn run() {
     let folder = std::env::temp_dir().join(format!("beonux-clock-app-{}-run", std::process::id()));
     std::fs::create_dir_all(folder.join("bin")).unwrap();
@@ -46,6 +55,7 @@ pub fn run() {
         command.env("TZ", "Europe/London").stdin(Stdio::null());
         command
     };
+    knows_its_options(&command);
     let places = Places::new(|name| (name == "XDG_STATE_HOME").then(|| state.clone().into()));
     let mut book = Book::default();
     book.add_timer(1, "Tea", now()).unwrap();

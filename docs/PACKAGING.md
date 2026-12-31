@@ -2,7 +2,7 @@
 
 # Packaging beonux-clock
 
-For people who make a package for a distribution. Nothing is released yet; the addresses below are those that a release will have. [`pkg/`](../pkg/) has a recipe for Arch and one for Debian and Ubuntu.
+For people who make a package for a distribution. Nothing is released yet; the addresses below are those that a release will have. [`pkg/`](../pkg/) has recipes for Arch Linux, Fedora, and Debian and Ubuntu. Before each release, CI builds the package on Debian, Ubuntu, Fedora and Arch Linux, installs it, uses it and takes it away.
 
 ## What you take
 
@@ -77,7 +77,8 @@ Our recipe for Arch does this inside the package. That for Debian does not yet, 
 | `bin/beonux-clock-window` | The window, which also rings |
 | `share/applications/org.beonux.Clock.desktop` | The entry in the menu |
 | `lib/systemd/user/beonux-clock.service` | Plans the next alarm at sign-in |
-| `share/man/man1/beonux-clock.1` | The manual page |
+| `share/man/man1/beonux-clock.1`, `beonux-clock-window.1` | The manual pages |
+| `share/bash-completion/completions/`, `share/fish/vendor_completions.d/`, `share/zsh/site-functions/` | What each shell offers on Tab |
 | `share/licenses/beonux-clock/` | The licences |
 
 The prefix is `/usr`. Another one, `make install PREFIX=/usr/local`, is written into the unit as well.

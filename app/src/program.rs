@@ -21,15 +21,32 @@ pub enum Wish {
     Open(Option<String>),
 }
 
-/// Read the words after the name of the program.
+/// Read the options that came with this call.
 #[must_use]
-pub fn wish(words: &[String]) -> Wish {
-    let page = words.iter().find_map(|word| word.strip_prefix("--page="));
-    if words.iter().any(|word| word == "--ring") {
+pub fn wish(options: &glib::VariantDict) -> Wish {
+    if options.contains("ring") {
         Wish::Ring
     } else {
-        Wish::Open(page.map(str::to_owned))
+        Wish::Open(options.lookup("page").ok().flatten())
     }
+}
+
+/// The options of the window, for `--help` and for reading them.
+fn add_the_options(app: &gtk::Application) {
+    let add = |name, kind, about, value| {
+        app.add_main_option(
+            name,
+            b'\0'.into(),
+            glib::OptionFlags::NONE,
+            kind,
+            about,
+            value,
+        );
+    };
+    let pages = "Open at this page: world, alarms, stopwatch or timers";
+    add("page", glib::OptionArg::String, pages, Some("PAGE"));
+    let ring = "Ring what is to ring now, without the window";
+    add("ring", glib::OptionArg::None, ring, None);
 }
 
 /// Do what was asked for.
@@ -48,15 +65,12 @@ pub fn run(setup: Setup) -> glib::ExitCode {
         .application_id("org.beonux.Clock")
         .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
         .build();
+    add_the_options(&app);
     let clock: Rc<OnceCell<Rc<Clock>>> = Rc::default();
     app.connect_startup(|_| install_the_style());
     app.connect_command_line(move |app, line| {
-        let words = line.arguments().into_iter().skip(1);
-        let words: Vec<String> = words
-            .map(|word| word.to_string_lossy().into_owned())
-            .collect();
         let clock = clock.get_or_init(|| Clock::new(app, setup.clone()));
-        answer(clock, wish(&words));
+        answer(clock, wish(&line.options_dict()));
         glib::ExitCode::SUCCESS
     });
     app.run()

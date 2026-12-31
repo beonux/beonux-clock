@@ -22,7 +22,7 @@ SCREEN ?= env GDK_BACKEND=x11 xvfb-run -a
 # The tests have settings of their own, and the program that draws the screen does not get them.
 ALONE := env GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none GSETTINGS_SCHEMA_DIR=$(CURDIR)/target/schemas
 
-.PHONY: check test app build install verify-install window fmt lint doc deny complexity dependencies names pages coverage bench seeds fuzz lean anneal licences clean
+.PHONY: uninstall check test app build install verify-install window fmt lint doc deny complexity dependencies names pages coverage bench seeds fuzz lean anneal licences clean
 PREFIX ?= /usr
 DESTDIR ?=
 
@@ -41,13 +41,40 @@ install: app
 	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/applications" app/data/org.beonux.Clock.desktop
 	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/lib/systemd/user" app/data/beonux-clock.service
 	@sed -i 's|^ExecStart=/usr/bin/|ExecStart=$(PREFIX)/bin/|' "$(DESTDIR)$(PREFIX)/lib/systemd/user/beonux-clock.service"
-	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/man/man1" man/beonux-clock.1
+	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/man/man1" man/beonux-clock.1 man/beonux-clock-window.1
 	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
+	@install -Dm0644 completions/beonux-clock.bash "$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-clock"
+	@install -Dm0644 completions/beonux-clock-window.bash "$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-clock-window"
+	@install -Dm0644 completions/beonux-clock-window.fish "$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-clock-window.fish"
+	@install -Dm0644 completions/beonux-clock.fish "$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-clock.fish"
+	@install -Dm0644 completions/_beonux-clock "$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-clock"
+	@install -Dm0644 completions/_beonux-clock-window "$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-clock-window"
+
+uninstall:
+	@rm -f "$(DESTDIR)$(PREFIX)/bin/beonux-clock" \
+		"$(DESTDIR)$(PREFIX)/bin/beonux-clock-window" \
+		"$(DESTDIR)$(PREFIX)/lib/systemd/user/beonux-clock.service" \
+		"$(DESTDIR)$(PREFIX)/share/applications/org.beonux.Clock.desktop" \
+		"$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-clock" \
+		"$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-clock-window" \
+		"$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-clock-window.fish" \
+		"$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-clock.fish" \
+		"$(DESTDIR)$(PREFIX)/share/man/man1/beonux-clock.1" \
+		"$(DESTDIR)$(PREFIX)/share/man/man1/beonux-clock-window.1" \
+		"$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-clock" \
+		"$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-clock-window"
+	@rm -rf "$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock"
 
 verify-install:
+	@rm -rf target/stage
 	@$(MAKE) --no-print-directory install PREFIX=/usr DESTDIR="$(CURDIR)/target/stage"
 	@python3 -I scripts/check_install.py target/stage
 	@python3 -I scripts/check_manual.py man/beonux-clock.1 target/stage/usr/bin/beonux-clock
+	@python3 -I scripts/check_manual.py man/beonux-clock-window.1 target/stage/usr/bin/beonux-clock-window --help-all
+	@python3 -I scripts/check_completions.py target/stage/usr/bin/beonux-clock
+	@python3 -I scripts/check_completions.py target/stage/usr/bin/beonux-clock-window
+	@$(MAKE) --no-print-directory uninstall PREFIX=/usr DESTDIR="$(CURDIR)/target/stage"
+	@python3 -I scripts/check_install.py target/stage --gone
 
 window:
 	@cargo clippy -p beonux-clock-app --all-targets --locked -- -D warnings
