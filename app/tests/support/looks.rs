@@ -90,7 +90,11 @@ fn assert_that_all_fits(window: &gtk::ApplicationWindow, page: &str) {
         (from < -1.0 || to > width + 1.0).then(|| (from, to, words()))
     });
     let cut: Vec<_> = cut.collect();
-    assert!(cut.is_empty(), "{page}: {cut:?}");
+    assert!(
+        cut.is_empty(),
+        "{page}: {:?}",
+        cut.iter().rev().take(8).collect::<Vec<_>>()
+    );
     let labels = seen(window)
         .into_iter()
         .filter_map(|one| one.downcast::<gtk::Label>().ok());

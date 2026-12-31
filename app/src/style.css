@@ -27,7 +27,8 @@ scrolledwindow > undershoot.bottom { background-image: linear-gradient(to top, v
 /* A quarter of a small screen is as narrow as this. */
 .slim .below { padding: 0 13px 21px; }
 .slim .tabs { margin: 5px 8px 13px; }
-.slim .lap-row, .slim .wheels { border-spacing: 3px; }
+.slim .lap-row { border-spacing: 8px; }
+.slim .wheels { border-spacing: 3px; }
 .slim .maker .heading { margin: 0; font-size: 13px; }
 
 /* The wheels, over a band that shows what is chosen. */

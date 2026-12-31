@@ -386,9 +386,9 @@ impl Window {
 
     fn turn(&self, form: Form) {
         let (is_narrow, is_slim) = (form != Form::Wide, form == Form::Slim);
-        self.frame.turn(is_narrow);
+        self.frame.turn(is_narrow, is_slim);
         self.world.turn(is_narrow);
-        self.watch.deck.turn(is_narrow);
+        self.watch.turn(is_narrow, is_slim);
         for maker in [&self.alarms.maker, &self.timers.maker] {
             maker.turn(is_narrow, is_slim);
         }

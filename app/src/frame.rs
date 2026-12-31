@@ -128,6 +128,8 @@ impl Frame {
         let beside = ways(language, &side, 18, way::side);
         beside[WAYS.len() - 1].parts.append(&left);
         let below = ways(language, &tabs, 21, way::tab);
+        // Each takes its part of the room that is left.
+        below.iter().for_each(|way| way.button.set_hexpand(true));
         let pages = gtk::Stack::builder().hexpand(true).vexpand(true).build();
         let upper = gtk::Box::builder().css_classes(["upper"]).build();
         upper.append(&menu(language));
@@ -185,10 +187,12 @@ impl Frame {
     }
 
     /// Put the ways where this width has room for them.
-    pub fn turn(&self, is_narrow: bool) {
+    pub fn turn(&self, is_narrow: bool, is_slim: bool) {
         self.side.set_visible(!is_narrow);
         self.top.set_visible(is_narrow);
         self.tabs.set_visible(is_narrow);
+        // Four ways as wide as the longest word may be wider than the window.
+        self.tabs.set_homogeneous(!is_slim);
     }
 
     /// The time that is left stands beside Timers, but not while that page is open.

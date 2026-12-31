@@ -30,18 +30,21 @@ pub struct Stopwatch {
     now: (gtk::Box, [gtk::Label; 4]),
     rows: gtk::Box,
     shown: Cell<Option<usize>>,
+    is_slim: Cell<bool>,
 }
 
 /// A line of the list: its name, what is special, its length, and what the watch showed.
-fn row() -> (gtk::Box, [gtk::Label; 4]) {
+/// Its four columns are equal, or as wide as their words where the window is slim.
+fn row(is_slim: bool) -> (gtk::Box, [gtk::Label; 4]) {
     let parts = ["name", "pace", "heading even", "note even"].map(line);
     let all = gtk::Box::builder()
         .css_classes(["lap-row"])
-        .homogeneous(true)
+        .homogeneous(!is_slim)
         .build();
     for part in &parts {
         all.append(part);
     }
+    parts[0].set_hexpand(true);
     for part in &parts[2..] {
         part.set_xalign(1.0);
     }
@@ -63,7 +66,7 @@ impl Stopwatch {
             gtk::Box::new(Orientation::Vertical, 0),
             gtk::Box::new(Orientation::Vertical, 0),
         );
-        let now = row();
+        let now = row(false);
         below.append(&deck.all);
         below.append(&now.0);
         below.append(&rows);
@@ -89,6 +92,7 @@ impl Stopwatch {
             now,
             rows,
             shown: Cell::new(None),
+            is_slim: Cell::new(false),
         })
     }
 
@@ -100,6 +104,15 @@ impl Stopwatch {
     /// Take a lap, as L does.
     pub fn mark(&self) {
         self.lap.emit_clicked();
+    }
+
+    /// The window is narrow, or even slim.
+    pub fn turn(&self, is_narrow: bool, is_slim: bool) {
+        self.deck.turn(is_narrow);
+        self.is_slim.set(is_slim);
+        self.now.0.set_homogeneous(!is_slim);
+        self.shown.set(None);
+        self.show();
     }
 
     /// Show the time and the laps.
@@ -160,7 +173,7 @@ impl Stopwatch {
             .zip(watch.paces())
             .zip(&watch.marks);
         for (at, ((length, pace), &mark)) in laps.enumerate().rev() {
-            let (all, parts) = row();
+            let (all, parts) = row(self.is_slim.get());
             let pace = match pace {
                 Pace::Fastest => "Fastest",
                 Pace::Slowest => "Slowest",
