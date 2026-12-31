@@ -13,7 +13,7 @@ A release has these files, and `SHA256SUMS` over all of them:
 | `beonux-clock-VERSION.tar.gz` | The source, as Git has it at the tag |
 | `beonux-clock-VERSION-crates.tar.gz` | Every crate it needs. Unpack it after the source, over it. Then nothing is fetched |
 | `beonux-clock-VERSION-x86_64-linux.tar.gz`, `-aarch64-linux.tar.gz` | The built files, laid out as below |
-| `beonux-clock-VERSION.spdx.json` | The list of parts |
+| `beonux-clock-VERSION.spdx.json`, `beonux-clock-VERSION.cdx.json` | The list of parts, as SPDX and as CycloneDX |
 | `PKGBUILD` | The recipe for Arch, with the checksum of this release |
 
 ## Check where it comes from
