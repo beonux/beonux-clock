@@ -73,7 +73,7 @@ pub fn run(setup: Setup) -> glib::ExitCode {
         answer(clock, wish(&line.options_dict()));
         glib::ExitCode::SUCCESS
     });
-    app.run()
+    beonux_look::portal::run(&app)
 }
 
 /// The rules that all apps share, and those of this window.

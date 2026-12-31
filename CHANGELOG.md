@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The window comes after a second where the portal of the desktop does not answer. It did not come at all there.
 - Every page fits at half and at a quarter of a small screen, in English and French. The buttons that start a timer or the stopwatch were
   cut off there. The window measures how much room its pages need, and a slim one has smaller digits. No word touches the end of a band
   or of a button there, in French either.
