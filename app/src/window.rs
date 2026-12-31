@@ -71,13 +71,29 @@ impl Clock {
     /// A clock without a window.
     #[must_use]
     pub fn new(app: &gtk::Application, setup: Setup) -> Rc<Self> {
-        Rc::new(Self {
+        // A clock that was stopped while it rang could not take this away.
+        setup.places.hide_ringing();
+        let own = Rc::new(Self {
             session: Rc::new(Session::new(setup)),
             app: app.clone(),
             window: RefCell::default(),
             card: RefCell::default(),
             heard: Rc::default(),
-        })
+        });
+        own.take_orders();
+        own
+    }
+
+    /// The lock screen can press the buttons of the card, as nobody reaches the card behind it.
+    fn take_orders(self: &Rc<Self>) {
+        for (name, is_later) in [("stop", false), ("later", true)] {
+            let (action, own) = (gio::SimpleAction::new(name, None), Rc::downgrade(self));
+            action.connect_activate(move |_, _| {
+                let card = own.upgrade().and_then(|own| own.card());
+                card.iter().for_each(|card| card.order(is_later));
+            });
+            self.app.add_action(&action);
+        }
     }
 
     fn link(self: &Rc<Self>) -> Link {

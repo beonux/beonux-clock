@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The lock screen can say what rings and stop it: Clock tells it the time, never the name, and hears `stop` and `later`.
+- Quiet text by night and the accent by day are a shade clearer, so words reach 7 to 1 under the pointer too.
 - `make uninstall` takes away each file by its name, and a folder only when it is empty.
 - A release has its list of parts as CycloneDX too, beside SPDX. Tests hold the text of a release, both lists and the form of the pages.
 - [COMPARISON.md](docs/COMPARISON.md) has the steps for people who come from another clock.

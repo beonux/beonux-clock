@@ -30,6 +30,8 @@ pub struct Places {
     pub book: PathBuf,
     /// The folder with the sockets of the programs that listen.
     pub listeners: PathBuf,
+    /// What rings now, for the lock screen. It is there only while something rings.
+    pub ringing: PathBuf,
 }
 
 impl Places {
@@ -51,6 +53,7 @@ impl Places {
             zones,
             book: state.join("beonux-clock/clock.txt"),
             listeners: session.join("beonux-clock/listeners"),
+            ringing: session.join("beonux-clock-ringing.json"),
         }
     }
 
@@ -110,22 +113,27 @@ impl Places {
     ///
     /// When it cannot be written. Then the old one is still there.
     pub fn keep(&self, book: &Book) -> Result<()> {
-        let folder = self.book.parent().unwrap_or(Path::new("/"));
-        fs::create_dir_all(folder)?;
-        let new = self.book.with_extension("new");
-        // Nobody else on the computer needs to know when a person gets up.
-        let mut only_mine = fs::OpenOptions::new();
-        only_mine
-            .write(true)
-            .create(true)
-            .truncate(true)
-            .mode(0o600);
-        let mut file = only_mine.open(&new)?;
-        file.write_all(book.text().as_bytes())?;
-        file.sync_all()?;
-        fs::rename(&new, &self.book)?;
+        write(&self.book, &book.text())?;
         self.tell();
         Ok(())
+    }
+
+    /// Tell the lock screen what rings, with the time on the card. A name stays private, as everybody can read a lock
+    /// screen.
+    ///
+    /// # Errors
+    ///
+    /// When it cannot be written.
+    pub fn show_ringing(&self, is_timer: bool, time: &str) -> Result<()> {
+        let kind = if is_timer { "timer" } else { "alarm" };
+        let text = format!("{{\"kind\":\"{kind}\",\"time\":\"{time}\"}}\n");
+        write(&self.ringing, &text)
+    }
+
+    /// Nothing rings any more.
+    pub fn hide_ringing(&self) {
+        // Most of the time there is none.
+        let _ = fs::remove_file(&self.ringing);
     }
 
     /// Wake everybody who listens.
@@ -156,6 +164,23 @@ fn named(zones: &Path, name: OsString) -> Option<PathBuf> {
     let name = name.into_string().ok()?;
     let name = name.trim_start_matches(':');
     is_zone(name).then(|| zones.join(name))
+}
+
+/// Write a file whole or not at all, for this person only.
+fn write(path: &Path, text: &str) -> Result<()> {
+    fs::create_dir_all(path.parent().unwrap_or(Path::new("/")))?;
+    let new = path.with_extension("new");
+    // Nobody else on the computer needs to know when a person gets up.
+    let mut only_mine = fs::OpenOptions::new();
+    only_mine
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600);
+    let mut file = only_mine.open(&new)?;
+    file.write_all(text.as_bytes())?;
+    file.sync_all()?;
+    fs::rename(&new, path)
 }
 
 fn read(path: &Path) -> Result<Vec<u8>> {

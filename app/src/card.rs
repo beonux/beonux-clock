@@ -200,6 +200,18 @@ impl Card {
         self.calls.borrow_mut().extend(calls);
     }
 
+    /// Do what a button of the card does, for the lock screen. One that came too late can only be closed.
+    pub fn order(&self, is_later: bool) {
+        let has_later = self
+            .calls
+            .borrow()
+            .front()
+            .is_some_and(|call| call.sound.is_some());
+        if has_later || !is_later {
+            self.answer(is_later);
+        }
+    }
+
     /// Ring again later, or be done with it. Then comes the next one, if there is one.
     fn answer(&self, is_later: bool) {
         self.sound.take();
@@ -207,6 +219,7 @@ impl Card {
         call.iter().for_each(|call| self.settle(call, is_later));
         if self.calls.borrow().is_empty() {
             self.is_done.set(true);
+            self.link.session.setup.places.hide_ringing();
             self.window.close();
         } else {
             self.show();
@@ -255,6 +268,17 @@ impl Card {
             .update_property(&[gtk::accessible::Property::Label(&spoken)]);
         self.offer(call);
         self.sound(call);
+        self.tell_the_lock_screen(call);
+    }
+
+    /// Say what rings and never its name. What came too late does not ring.
+    fn tell_the_lock_screen(&self, call: &Call) {
+        let places = &self.link.session.setup.places;
+        places.hide_ringing();
+        if call.sound.is_some() {
+            // Without it the lock screen says nothing, and the clock still rings.
+            let _ = places.show_ringing(call.is_timer, &call.time);
+        }
     }
 
     /// What the person wrote, or what it is.

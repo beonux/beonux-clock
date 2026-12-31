@@ -21,6 +21,7 @@ impl Folder {
             zones: "/usr/share/zoneinfo".into(),
             book: self.0.join("state/clock.txt"),
             listeners: self.0.join("session"),
+            ringing: self.0.join("session/ringing.json"),
         }
     }
 }
@@ -47,6 +48,7 @@ fn the_places_come_from_the_environment() {
         Path::new("/home/a/.local/state/beonux-clock/clock.txt")
     );
     assert_eq!(usual.listeners, Path::new("/run/a/beonux-clock/listeners"));
+    assert_eq!(usual.ringing, Path::new("/run/a/beonux-clock-ringing.json"));
     assert_eq!(
         (usual.home.to_str(), usual.zones.to_str()),
         (Some("/etc/localtime"), Some("/usr/share/zoneinfo"))
@@ -126,6 +128,24 @@ fn nobody_else_can_read_when_a_person_gets_up() {
     places.keep(&Book::default()).unwrap();
     let mode = fs::metadata(&places.book).unwrap().permissions().mode();
     assert_eq!(mode & 0o777, 0o600);
+}
+
+#[test]
+fn the_lock_screen_hears_what_rings() {
+    use std::os::unix::fs::PermissionsExt;
+    let folder = Folder::new("ringing");
+    let places = folder.places();
+    let told = || fs::read_to_string(&places.ringing).unwrap();
+    places.show_ringing(false, "07:30").unwrap();
+    assert_eq!(told(), "{\"kind\":\"alarm\",\"time\":\"07:30\"}\n");
+    let mode = fs::metadata(&places.ringing).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o600);
+    places.show_ringing(true, "00:00").unwrap();
+    assert_eq!(told(), "{\"kind\":\"timer\",\"time\":\"00:00\"}\n");
+    // Twice does no harm.
+    places.hide_ringing();
+    places.hide_ringing();
+    assert!(!places.ringing.exists());
 }
 
 #[test]

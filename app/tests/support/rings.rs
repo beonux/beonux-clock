@@ -86,6 +86,38 @@ pub fn timer() {
     assert!(stage.clock.card().is_some());
 }
 
+pub fn locked() {
+    let folder =
+        std::env::temp_dir().join(format!("beonux-clock-app-{}-locked", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("ringing.json"), "from before").unwrap();
+    let stage = Stage::with("locked", "en_GB.UTF-8", |book, now| {
+        book.add_alarm(493, "Doctor");
+        book.add_timer(70, "Egg", now);
+    });
+    assert_eq!(stage.told(), None, "nothing rings yet");
+    // Without a card both do nothing.
+    stage.order("stop");
+    stage.order("later");
+    stage.pass(60);
+    let card = stage.card();
+    // Everybody can read a lock screen, so the name is not there.
+    let alarm = "{\"kind\":\"alarm\",\"time\":\"08:13\"}\n";
+    assert_eq!(stage.told().unwrap(), alarm);
+    stage.pass(10);
+    stage.order("later");
+    assert!(says(&card.window, "Egg"));
+    let timer = "{\"kind\":\"timer\",\"time\":\"00:00\"}\n";
+    assert_eq!(stage.told().unwrap(), timer);
+    stage.order("stop");
+    assert!(stage.clock.card().is_none() && stage.told().is_none());
+    assert!(stage.book().timers.is_empty());
+    stage.pass(540);
+    assert_eq!(stage.told().unwrap(), alarm, "nine minutes later");
+    stage.order("stop");
+    assert!(stage.told().is_none());
+}
+
 pub fn late() {
     let stage = Stage::with("late", "en_GB.UTF-8", |book, _| {
         book.add_alarm(493, "");
@@ -98,6 +130,10 @@ pub fn late() {
         "It could not ring: the computer was off or asleep."
     ));
     assert!(!says(&card.window, "9 minutes more"));
+    // It does not ring, so the lock screen has nothing to say, and there is nothing to put off.
+    assert_eq!(stage.told(), None);
+    stage.order("later");
+    assert!(stage.clock.card().is_some());
     assert!(
         !key(&card.window, Key::a, NONE),
         "a key gives nothing more here"

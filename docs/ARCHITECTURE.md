@@ -64,6 +64,14 @@ systemd forgets the timer when the person signs out. `beonux-clock.service` runs
 
 `pw-play` of PipeWire plays the sound, for at most ten minutes. The card stays until somebody has seen it.
 
+The lock screen covers the card. So while something rings, `$XDG_RUNTIME_DIR/beonux-clock-ringing.json` has one line:
+
+```json
+{"kind":"alarm","time":"07:30"}
+```
+
+`kind` is `alarm` or `timer`, and `time` is the text on the card. The file goes when the card closes, and at the next start if the clock was stopped. The lock screen presses the buttons with `gapplication action org.beonux.Clock stop`, or `later` in the place of `stop`. Without a card both do nothing.
+
 ## How a change gets round
 
 Whoever changes the file writes a new one beside it and puts it in the place of the old one, so nobody reads half a file. Then it sends an empty message to each socket in `$XDG_RUNTIME_DIR/beonux-clock/listeners`. `status --follow` has such a socket, wakes, and writes a line when something other than the time is new.

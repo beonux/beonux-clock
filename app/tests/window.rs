@@ -20,7 +20,7 @@ mod stage;
 /// A name, and what is tried.
 type Try = (&'static str, fn());
 
-const TRIES: [Try; 27] = [
+const TRIES: [Try; 28] = [
     ("a city that is typed gets a row", pages::adds_a_city),
     ("a city goes away again", pages::removes_a_city),
     (
@@ -50,6 +50,10 @@ const TRIES: [Try; 27] = [
     (
         "an alarm that came too late is told in silence",
         rings::late,
+    ),
+    (
+        "the lock screen hears what rings, and answers",
+        rings::locked,
     ),
     ("whoever closes the card has heard it", rings::closed),
     ("a change that cannot be kept is told", rings::unkept),

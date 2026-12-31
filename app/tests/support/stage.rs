@@ -52,6 +52,7 @@ pub fn setup(folder: &Path, locale: &str, now: &Rc<Cell<i64>>, plans: &Rc<Cell<u
             zones: "/usr/share/zoneinfo".into(),
             book: folder.join("state/clock.txt"),
             listeners: folder.join("session"),
+            ringing: folder.join("ringing.json"),
         },
         now: Rc::new(move || time.get()),
         locale: locale.to_owned(),
@@ -115,6 +116,16 @@ impl Stage {
         let card = self.clock.card().expect("something rings");
         until("the card", || card.window.width() > 0);
         card
+    }
+
+    /// What the lock screen is told, or nothing.
+    pub fn told(&self) -> Option<String> {
+        std::fs::read_to_string(self.folder.join("ringing.json")).ok()
+    }
+
+    /// Press a button of the card on the lock screen.
+    pub fn order(&self, name: &str) {
+        APP.with(|app| app.activate_action(name, None));
     }
 
     /// The sounds that were played, each one once.
