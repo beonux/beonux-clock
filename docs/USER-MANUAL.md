@@ -6,19 +6,21 @@ Clock has four pages: World, Alarms, Stopwatch and Timers. Everything stays on y
 
 ## World
 
-Type the name of a city and press Enter, or choose one of those that are offered. For each city you see its time, how far it is ahead or behind, and when the sun rises and sets. Press a city to find Remove.
+Type the name of a city and press Enter, or choose one of those that are offered. For each city you see its time, and how far it is ahead or behind. You also see when the sun rises and sets. Press a city to find Remove.
 
 Only cities that have a time zone of their own are known. For another one, take a large city nearby.
 
 ## Alarms
 
-Press the plus. Two wheels show the hour and the minute. Turn them with a finger, the wheel of a mouse or the arrow keys, or press a number that you see. Below them you can give a name, choose a sound and choose the days on which it repeats. Without a day it rings once. The tick sets the alarm and the cross leaves everything as it was.
+Press the plus. Two wheels show the hour and the minute. Turn them with a finger, the wheel of a mouse or the arrow keys. You can also press a number that you see.
+
+Below them you can give a name, a sound and the days on which it repeats. Without a day it rings once. The tick sets the alarm and the cross leaves everything as it was.
 
 It is faster with the keyboard: type `730` and press Enter. When a wheel has all its digits, the next one takes over.
 
 The next alarm is at the top, with the time until it rings. Press an alarm to change or remove it. Its switch turns it off and keeps it.
 
-When it rings, Escape stops it. A letter, a digit or almost any other key gives you 9 minutes more, so a sleepy hand cannot turn it off by mistake.
+When it rings, Escape stops it. Almost any other key gives you 9 minutes more. So a sleepy hand cannot turn it off by mistake.
 
 - **The window may be closed.** The alarm still rings, as long as you are signed in.
 - **After a restart** alarms ring once you have signed in.
@@ -27,7 +29,7 @@ When it rings, Escape stops it. A letter, a digit or almost any other key gives 
 
 ## Timers
 
-Turn the wheels to the hours, minutes and seconds, give a name and a sound if you like, and press the round start button. The digits that you type go to the minutes first, and then to the seconds. The cross puts the wheels back to five minutes.
+Turn the wheels to the hours, minutes and seconds, and press the round start button. A name and a sound are up to you. The digits that you type go to the minutes first, and then to the seconds. The cross puts the wheels back to five minutes.
 
 Several timers run at once, each for up to 24 hours. They are at the top, with a ring that shows how much is left. The button in the ring lets one stand still, and go on. Press its line to let it run a minute longer or to end it.
 
@@ -66,7 +68,11 @@ Start it, take a lap, stop it, and set it back to zero. It goes on while the win
 | `beonux-clock --version`, `-V` | Writes the version |
 | `beonux-clock --help`, `-h` | Writes a short help |
 
-It ends with 0 when all is right, with 1 when a file cannot be read or systemd does not keep the plan, and with 2 when the call is wrong.
+It ends with a number:
+
+- 0: all is right
+- 1: it cannot read a file, or systemd does not keep the plan
+- 2: the call is wrong
 
 ## The JSON
 
