@@ -18,6 +18,9 @@ use beonux_look::colours::{DUSK, PORCELAIN};
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 
+#[path = "reach.rs"]
+pub mod reach;
+
 /// Thursday, 31 December 2026, 08:12 in London.
 pub const NOW: i64 = 1_798_704_720_000;
 /// No step takes so long.
@@ -139,6 +142,9 @@ impl Stage {
 
 impl Drop for Stage {
     fn drop(&mut self) {
+        if !std::thread::panicking() {
+            reach::assert_that_each_control_is_reached(&self.clock.window().window);
+        }
         if let Some(card) = self.clock.card() {
             card.window.close();
         }
