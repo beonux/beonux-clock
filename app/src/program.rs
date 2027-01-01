@@ -61,6 +61,10 @@ pub fn answer(clock: &Rc<Clock>, wish: Wish) {
 
 /// Start the program. If it runs already, that one gets the words.
 pub fn run(setup: Setup) -> glib::ExitCode {
+    beonux_look::portal::run(|| app(setup.clone()))
+}
+
+fn app(setup: Setup) -> gtk::Application {
     let app = gtk::Application::builder()
         .application_id("org.beonux.Clock")
         .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
@@ -73,7 +77,7 @@ pub fn run(setup: Setup) -> glib::ExitCode {
         answer(clock, wish(&line.options_dict()));
         glib::ExitCode::SUCCESS
     });
-    beonux_look::portal::run(&app)
+    app
 }
 
 /// The rules that all apps share, and those of this window.

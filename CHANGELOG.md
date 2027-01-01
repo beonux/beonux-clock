@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The window comes also when you open the app at the moment in which it ends. Nothing came then.
+- A release needs the day of its version in this file, and its tag a commit of the main branch.
+- Letters follow the text size that a person chose for the desktop. Nothing is cut with the largest ones in a window of 302 points, in
+  English and French: the four ways stand in two rows there, and so does each lap.
+- Symbols that the icons of another desktop do not have are shown by a similar one.
 - The window comes after a second where the portal of the desktop does not answer. It did not come at all there.
 - Every page fits at half and at a quarter of a small screen, in English and French. The buttons that start a timer or the stopwatch were
   cut off there. The window measures how much room its pages need, and a slim one has smaller digits. No word touches the end of a band

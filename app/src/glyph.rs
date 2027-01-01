@@ -6,6 +6,7 @@
 
 use std::f64::consts::TAU;
 
+use beonux_look::symbol::known;
 use gtk::cairo::{Context, LineCap, LineJoin};
 use gtk::prelude::*;
 
@@ -34,7 +35,7 @@ pub fn new(glyph: Glyph, size: i32) -> gtk::Widget {
 }
 
 fn named(name: &str, size: i32) -> gtk::Widget {
-    let image = gtk::Image::from_icon_name(name);
+    let image = gtk::Image::from_icon_name(known(name));
     image.set_pixel_size(size);
     image.set_accessible_role(gtk::AccessibleRole::Presentation);
     image.upcast()

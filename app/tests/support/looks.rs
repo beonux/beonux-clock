@@ -80,16 +80,28 @@ pub fn tour() {
     }
 }
 
-/// Nothing goes beyond the edge of the window.
-fn assert_that_all_fits(window: &gtk::ApplicationWindow, page: &str) {
+/// What goes beyond the edge of the window: from where to where, and what it is.
+fn cut_off(window: &gtk::ApplicationWindow) -> Vec<String> {
     let width = window.width() as f32;
     let cut = seen(window).into_iter().filter_map(|widget| {
         let place = widget.compute_bounds(window).unwrap();
         let (from, to) = (place.x(), place.x() + place.width());
         let words = || (widget.css_name(), widget.css_classes(), texts(&widget));
-        (from < -1.0 || to > width + 1.0).then(|| (from, to, words()))
+        (from < -1.0 || to > width + 1.0).then(|| format!("{from} {to} {:?}", words()))
     });
-    let cut: Vec<_> = cut.collect();
+    cut.collect()
+}
+
+/// Nothing goes beyond the edge of the window.
+fn assert_that_all_fits(window: &gtk::ApplicationWindow, page: &str) {
+    // A busy computer needs a moment for the places.
+    for _ in 0..20 {
+        if cut_off(window).is_empty() {
+            break;
+        }
+        super::stage::for_a_while(std::time::Duration::from_millis(50));
+    }
+    let cut = cut_off(window);
     assert!(
         cut.is_empty(),
         "{page}: {:?}",
@@ -182,6 +194,22 @@ pub fn recent() {
     super::stage::for_a_while(std::time::Duration::from_millis(100));
     assert_that_all_fits(&window.window, "remove");
     shoot(&window.window, "narrow-remove");
+}
+
+/// Run this with the largest letters that System Settings offers.
+fn with_large_letters(attempt: impl FnOnce()) {
+    let settings = gtk::Settings::default().unwrap();
+    let usual = settings.gtk_xft_dpi();
+    settings.set_gtk_xft_dpi(usual * 3 / 2);
+    attempt();
+    settings.set_gtk_xft_dpi(usual);
+}
+
+pub fn large() {
+    with_large_letters(|| {
+        narrow();
+        recent();
+    });
 }
 
 /// Everything that takes a press.

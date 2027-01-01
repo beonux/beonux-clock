@@ -5,8 +5,15 @@
 
 use beonux_look::button;
 use beonux_look::colours::{Colours, DUSK, PORCELAIN};
+use beonux_look::style::room;
 use gtk::prelude::*;
 use gtk::Orientation;
+
+/// A person has made the letters of the desktop larger.
+#[must_use]
+pub fn has_large_letters() -> bool {
+    room(100) < 100
+}
 
 /// A line of text that is cut with three dots where there is no room.
 #[must_use]

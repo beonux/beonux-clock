@@ -23,6 +23,8 @@ pub const WAYS: [(&str, &str, Glyph); 4] = [
 ];
 /// The least width of the window. A quarter of a screen of 1280 points is 304.
 const LEAST: i32 = 300;
+/// What the ground of the ways at the lower edge needs at their left and right.
+const EDGES: i32 = 36;
 
 /// Makes a way from its symbol and its name.
 type Make = fn(&gtk::Widget, &str) -> Way;
@@ -42,7 +44,7 @@ pub struct Frame {
     pub trouble: gtk::Label,
     base: gtk::Box,
     side: gtk::Box,
-    tabs: gtk::Box,
+    tabs: gtk::Grid,
     top: gtk::WindowHandle,
     left: gtk::Label,
 }
@@ -68,12 +70,11 @@ fn menu(language: &Language) -> gtk::MenuButton {
 }
 
 /// The four ways, with the action that opens each page.
-fn ways(language: &Language, into: &gtk::Box, size: i32, make: Make) -> Vec<Way> {
+fn ways(language: &Language, size: i32, make: Make) -> Vec<Way> {
     let ways = WAYS.map(|(page, name, glyph)| {
         let way = make(&glyph::new(glyph, size), &language.say(name));
         way.button
             .set_detailed_action_name(&format!("win.page::{page}"));
-        into.append(&way.button);
         way
     });
     ways.into()
@@ -119,17 +120,18 @@ impl Frame {
     #[must_use]
     pub fn new(language: &Language) -> Self {
         let side = side(language);
-        let tabs = gtk::Box::builder()
-            .homogeneous(true)
-            .css_classes(["tabs"])
-            .build();
+        let tabs = gtk::Grid::builder().css_classes(["tabs"]).build();
         let left = line("left");
         left.set_ellipsize(gtk::pango::EllipsizeMode::None);
-        let beside = ways(language, &side, 18, way::side);
+        let beside = ways(language, 18, way::side);
+        beside.iter().for_each(|way| side.append(&way.button));
         beside[WAYS.len() - 1].parts.append(&left);
-        let below = ways(language, &tabs, 21, way::tab);
-        // Each takes its part of the room that is left.
-        below.iter().for_each(|way| way.button.set_hexpand(true));
+        let below = ways(language, 21, way::tab);
+        for (way, column) in below.iter().zip(0..) {
+            // Each takes its part of the room that is left.
+            way.button.set_hexpand(true);
+            tabs.attach(&way.button, column, 0, 1, 1);
+        }
         let pages = gtk::Stack::builder().hexpand(true).vexpand(true).build();
         let upper = gtk::Box::builder().css_classes(["upper"]).build();
         upper.append(&menu(language));
@@ -187,12 +189,33 @@ impl Frame {
     }
 
     /// Put the ways where this width has room for them.
-    pub fn turn(&self, is_narrow: bool, is_slim: bool) {
+    pub fn turn(&self, is_narrow: bool) {
         self.side.set_visible(!is_narrow);
         self.top.set_visible(is_narrow);
         self.tabs.set_visible(is_narrow);
-        // Four ways as wide as the longest word may be wider than the window.
-        self.tabs.set_homogeneous(!is_slim);
+    }
+
+    /// The ways at the lower edge stand in one row, or in two where the letters are large and the window is narrow.
+    /// All are as wide as the longest word, where there is room for that.
+    pub fn fold(&self, width: i32) {
+        let room = width - EDGES;
+        let wide = self.ways[1]
+            .iter()
+            .map(|way| way.measure(Orientation::Horizontal, -1).0);
+        let (all, longest) = wide.fold((0, 0), |(all, longest), one| (all + one, longest.max(one)));
+        let row = if all > room { 2 } else { 4 };
+        if self.tabs.query_child(&self.ways[1][2]).0 != 2 % row {
+            self.put(row);
+        }
+        self.tabs.set_column_homogeneous(longest * row <= room);
+    }
+
+    /// So many ways in a row at the lower edge.
+    fn put(&self, row: i32) {
+        for (way, at) in self.ways[1].iter().zip(0..) {
+            self.tabs.remove(way);
+            self.tabs.attach(way, at % row, at / row, 1, 1);
+        }
     }
 
     /// The time that is left stands beside Timers, but not while that page is open.

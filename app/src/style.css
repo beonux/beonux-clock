@@ -32,6 +32,8 @@ scrolledwindow > undershoot.bottom { background-image: linear-gradient(to top, v
 .slim .lap-row { border-spacing: 8px; }
 .slim .wheels { padding: 0 8px 0 0; border-spacing: 3px; }
 .slim .maker .heading { margin: 0; font-size: 13px; }
+/* With large letters three words and three wheels just fit. */
+.big .maker .heading { font-weight: 500; }
 
 /* The wheels, over a band that shows what is chosen. */
 wheel { font-size: 21px; font-weight: 400; color: var(--bx-text); border-radius: 13px; }

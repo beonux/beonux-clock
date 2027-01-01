@@ -20,7 +20,7 @@ mod stage;
 /// A name, and what is tried.
 type Try = (&'static str, fn());
 
-const TRIES: [Try; 28] = [
+const TRIES: [Try; 29] = [
     ("a city that is typed gets a row", pages::adds_a_city),
     ("a city goes away again", pages::removes_a_city),
     (
@@ -64,6 +64,7 @@ const TRIES: [Try; 28] = [
     ("every page has its look", looks::tour),
     ("a narrow window has room for everything", looks::narrow),
     ("recent timers wait below the wheels", looks::recent),
+    ("the largest letters have room too", looks::large),
     ("every control has room for a finger", looks::finger),
     ("every symbol is a drawing", looks::symbols),
     ("the program opens, rings and ends", program::run),

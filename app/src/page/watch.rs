@@ -12,7 +12,7 @@ use gtk::Orientation;
 
 use super::Link;
 use crate::deck::Deck;
-use crate::parts::{clear, head, large_word, line, page};
+use crate::parts::{clear, has_large_letters, head, large_word, line, page};
 
 /// The page.
 #[derive(Debug)]
@@ -27,28 +27,40 @@ pub struct Stopwatch {
     lap: gtk::Button,
     start: gtk::Button,
     /// The lap that is not over yet.
-    now: (gtk::Box, [gtk::Label; 4]),
+    now: (gtk::Grid, [gtk::Label; 4]),
     rows: gtk::Box,
     shown: Cell<Option<usize>>,
     is_slim: Cell<bool>,
 }
 
 /// A line of the list: its name, what is special, its length, and what the watch showed.
-/// Its four columns are equal, or as wide as their words where the window is slim.
-fn row(is_slim: bool) -> (gtk::Box, [gtk::Label; 4]) {
+fn row(is_slim: bool) -> (gtk::Grid, [gtk::Label; 4]) {
     let parts = ["name", "pace", "heading even", "note even"].map(line);
-    let all = gtk::Box::builder()
-        .css_classes(["lap-row"])
-        .homogeneous(!is_slim)
-        .build();
-    for part in &parts {
-        all.append(part);
+    let all = gtk::Grid::builder().css_classes(["lap-row"]).build();
+    for (part, column) in parts.iter().zip(0..) {
+        all.attach(part, column, 0, 1, 1);
     }
     parts[0].set_hexpand(true);
     for part in &parts[2..] {
         part.set_xalign(1.0);
     }
+    lay(&all, &parts, is_slim);
     (all, parts)
+}
+
+/// Its four columns are equal, or as wide as their words where the window is slim. Large letters have no room there
+/// for four: what is special then stands below the name, and what the watch showed below the length.
+fn lay(all: &gtk::Grid, parts: &[gtk::Label; 4], is_slim: bool) {
+    let places = if is_slim && has_large_letters() {
+        [(0, 0), (0, 1), (1, 0), (1, 1)]
+    } else {
+        [(0, 0), (1, 0), (2, 0), (3, 0)]
+    };
+    for (part, (column, line)) in parts.iter().zip(places) {
+        all.remove(part);
+        all.attach(part, column, line, 1, 1);
+    }
+    all.set_column_homogeneous(!is_slim);
 }
 
 impl Stopwatch {
@@ -110,7 +122,7 @@ impl Stopwatch {
     pub fn turn(&self, is_narrow: bool, is_slim: bool) {
         self.deck.turn(is_narrow);
         self.is_slim.set(is_slim);
-        self.now.0.set_homogeneous(!is_slim);
+        lay(&self.now.0, &self.now.1, is_slim);
         self.shown.set(None);
         self.show();
     }

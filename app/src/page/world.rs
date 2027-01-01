@@ -233,6 +233,7 @@ impl World {
         left.append(&gap);
         left.append(&low);
         name.set_hexpand(true);
+        sun.set_ellipsize(gtk::pango::EllipsizeMode::None);
         for words in [&gap, &low] {
             words.set_ellipsize(gtk::pango::EllipsizeMode::None);
             words.set_wrap(true);

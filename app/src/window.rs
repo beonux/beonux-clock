@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use beonux_clock::book::Ring;
 use beonux_clock::timer::{sort, State};
+use beonux_look::style::room;
 use gtk::gdk::{Key, ModifierType};
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -20,6 +21,7 @@ use crate::page::timers::{left, Timers};
 use crate::page::watch::Stopwatch;
 use crate::page::world::World;
 use crate::page::Link;
+use crate::parts::has_large_letters;
 use crate::session::{Session, Setup};
 use crate::sound::Sound;
 
@@ -372,7 +374,7 @@ impl Window {
         if self.form.get() == Form::Wide {
             self.wide.set(self.frame.needs());
         }
-        let form = if width < SLIM {
+        let form = if room(width) < SLIM {
             Form::Slim
         } else if width < self.wide.get() {
             Form::Narrow
@@ -382,17 +384,22 @@ impl Window {
         if self.form.replace(form) != form {
             self.turn(form);
         }
+        self.frame.fold(width);
     }
 
     fn turn(&self, form: Form) {
         let (is_narrow, is_slim) = (form != Form::Wide, form == Form::Slim);
-        self.frame.turn(is_narrow, is_slim);
+        self.frame.turn(is_narrow);
         self.world.turn(is_narrow);
         self.watch.turn(is_narrow, is_slim);
         for maker in [&self.alarms.maker, &self.timers.maker] {
             maker.turn(is_narrow, is_slim);
         }
-        for (class, is_on) in [("narrow", is_narrow), ("slim", is_slim)] {
+        for (class, is_on) in [
+            ("narrow", is_narrow),
+            ("slim", is_slim),
+            ("big", is_slim && has_large_letters()),
+        ] {
             if is_on {
                 self.window.add_css_class(class);
             } else {

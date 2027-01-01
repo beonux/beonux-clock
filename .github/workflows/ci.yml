@@ -83,8 +83,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: GTK
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libgtk-4-dev xvfb
+          sudo apt-get -o Acquire::Retries=5 update -qq
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends libgtk-4-dev xvfb
       - run: make window
       - run: make verify-install
       - name: Rust 1.92.0, the oldest that the window promises

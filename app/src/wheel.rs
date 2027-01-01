@@ -67,11 +67,11 @@ mod imp {
     impl ObjectImpl for Wheel {}
     impl WidgetImpl for Wheel {
         fn measure(&self, way: gtk::Orientation, _: i32) -> (i32, i32, i32, i32) {
-            let size = match way {
-                gtk::Orientation::Horizontal => 55,
-                _ => HEIGHT,
-            };
-            (size, size, -1, -1)
+            // A finger needs 44, and beside large words in a narrow window there is no more.
+            match way {
+                gtk::Orientation::Horizontal => (44, 55, -1, -1),
+                _ => (HEIGHT, HEIGHT, -1, -1),
+            }
         }
 
         fn snapshot(&self, snapshot: &gtk::Snapshot) {

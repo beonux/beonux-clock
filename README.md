@@ -132,14 +132,14 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 
 | Area | Capability | Status |
 | :--- | :--- | :--- |
-| World times | Time, day, sunrise and sunset of each city, without a network | Ready |
-| Alarms | Once or on days of the week, with a name, a sound and "9 minutes more" | Ready |
-| Timers | Several at once, each up to a day, with a name. One press starts a recent one again | Ready |
-| Setting a time | Wheels for a finger, a mouse, the arrow keys or typed digits | Ready |
-| Stopwatch | Up to 999 laps, with the fastest and the slowest | Ready |
-| Ringing | Also while the window is closed, as systemd starts it | Ready |
-| Other programs | Everything as one line of JSON, once or after each change | Ready |
-| Languages | English and French | Ready |
+| World times | Time, day, sunrise and sunset of each city, without a network | Works in the tests |
+| Alarms | Once or on days of the week, with a name, a sound and "9 minutes more" | Works in the tests |
+| Timers | Several at once, each up to a day, with a name. One press starts a recent one again | Works in the tests |
+| Setting a time | Wheels for a finger, a mouse, the arrow keys or typed digits | Works in the tests |
+| Stopwatch | Up to 999 laps, with the fastest and the slowest | Works in the tests |
+| Ringing | Also while the window is closed, as systemd starts it | Works in the tests |
+| Other programs | Everything as one line of JSON, once or after each change | Works in the tests |
+| Languages | English and French | Works in the tests |
 | Sleep | An alarm wakes a sleeping computer | Not there |
 
 ---
@@ -210,6 +210,8 @@ The clock remembers everything in one short text file. A line that is damaged co
 ---
 
 ## Examples
+
+After `sudo make install`:
 
 ```sh
 beonux-clock-window --page=timers
