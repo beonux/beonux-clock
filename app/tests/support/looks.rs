@@ -212,6 +212,31 @@ pub fn large() {
     });
 }
 
+/// A long word in a large round button does not touch its ends.
+pub fn words_in_round_buttons() {
+    with_large_letters(|| {
+        let stage = Stage::with("words", "fr_FR.UTF-8", |_, _| ());
+        let window = stage.open("stopwatch", (770, 631));
+        let is_round = |one: &gtk::Widget| one.is::<gtk::Button>() && one.has_css_class("large");
+        let all: Vec<_> = seen(&window.watch.all)
+            .into_iter()
+            .filter(is_round)
+            .collect();
+        assert_eq!(all.len(), 2);
+        for button in all
+            .iter()
+            .filter_map(|one| one.downcast_ref::<gtk::Button>())
+        {
+            let word = button.label().unwrap();
+            let long = button.create_pango_layout(Some(&word)).pixel_size().0;
+            // All of the button, with the room around its word.
+            let width = || button.compute_bounds(button).unwrap().width() as i32;
+            until(&word, || width() - long >= 2 * 8);
+            assert!(width() >= button.height(), "{word}");
+        }
+    });
+}
+
 /// Everything that takes a press.
 fn pressed(root: &impl IsA<gtk::Widget>) -> Vec<gtk::Widget> {
     let is_pressed = |widget: &gtk::Widget| {

@@ -12,7 +12,7 @@ use gtk::Orientation;
 
 use super::Link;
 use crate::deck::Deck;
-use crate::parts::{clear, has_large_letters, head, large_word, line, page};
+use crate::parts::{clear, give_room, has_large_letters, head, large_word, line, page};
 
 /// The page.
 #[derive(Debug)]
@@ -146,6 +146,8 @@ impl Stopwatch {
             (false, _) => "Go on",
         };
         self.start.set_label(&session.say(start));
+        give_room(&self.start);
+        give_room(&self.lap);
         self.lap
             .set_label(&session.say(if runs || shown == 0 { "Lap" } else { "Reset" }));
         self.lap.set_sensitive(shown > 0);

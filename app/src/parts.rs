@@ -52,6 +52,15 @@ pub fn large_word(is_main: bool) -> gtk::Button {
     button
 }
 
+/// Large letters make a word longer than its round button. Then the button is longer than high.
+pub fn give_room(button: &gtk::Button) {
+    if has_large_letters() {
+        button.add_css_class("worded");
+    } else {
+        button.remove_css_class("worded");
+    }
+}
+
 fn enlarge(button: &gtk::Button, is_main: bool) {
     button::ground(button, is_main);
     button::enlarge(button);

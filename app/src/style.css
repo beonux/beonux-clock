@@ -34,6 +34,8 @@ scrolledwindow > undershoot.bottom { background-image: linear-gradient(to top, v
 .slim .maker .heading { margin: 0; font-size: 13px; }
 /* With large letters three words and three wheels just fit. */
 .big .maker .heading { font-weight: 500; }
+/* A long word would touch both ends. Short ones keep the circle. */
+button.round.large.worded { min-width: 55px; padding: 0 21px; border-radius: 55px; }
 
 /* The wheels, over a band that shows what is chosen. */
 wheel { font-size: 21px; font-weight: 400; color: var(--bx-text); border-radius: 13px; }
