@@ -7,7 +7,7 @@ pkgrel=1
 pkgdesc='World times, alarms, timers and a stopwatch'
 arch=('x86_64' 'aarch64')
 url='https://github.com/beonux/beonux-clock'
-license=('MIT OR Apache-2.0')
+license=('GPL-3.0-or-later' 'MIT OR Apache-2.0')
 depends=('gcc-libs' 'glib2' 'glibc' 'gtk4>=1:4.18' 'pipewire-audio' 'systemd' 'tzdata')
 makedepends=('cargo' 'python')
 # Cargo strips the programs.

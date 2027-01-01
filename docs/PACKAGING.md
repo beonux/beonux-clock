@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
 # Packaging beonux-clock
 
@@ -30,7 +30,7 @@ The last line asks GitHub whether our release workflow built the file.
 
 ## Licence
 
-`MIT OR Apache-2.0`. Both texts are in `LICENSES/`.
+The app is under `GPL-3.0-or-later`, its library under `MIT OR Apache-2.0`. The texts are in `LICENSES/`.
 
 ## What it needs
 

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 //! A wheel with numbers, as a person knows it from a suitcase. It turns under a finger, with the
 //! wheel of a mouse, by a press on a number and with the keys.

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Where a person sets a time: the wheels, a round button to leave and one to be done, and below
 //! them the name, the sound and the days.

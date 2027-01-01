@@ -20,6 +20,7 @@ WANTED = {
     "usr/share/fish/vendor_completions.d/beonux-clock-window.fish",
     "usr/share/fish/vendor_completions.d/beonux-clock.fish",
     "usr/share/licenses/beonux-clock/Apache-2.0.txt",
+    "usr/share/licenses/beonux-clock/GPL-3.0-or-later.txt",
     "usr/share/licenses/beonux-clock/MIT.txt",
     "usr/share/man/man1/beonux-clock-window.1",
     "usr/share/man/man1/beonux-clock.1",

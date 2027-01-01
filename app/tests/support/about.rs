@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The window on the app itself.
 
@@ -27,7 +27,7 @@ pub fn tells() {
         assert!(says(&about, text), "{text}");
     }
     let licence =
-        "© 2026 Sebastien Rousseau and Beonux contributors\nFree software, MIT OR Apache-2.0";
+        "© 2026 Sebastien Rousseau and Beonux contributors\nFree software, GPL-3.0-or-later";
     assert!(says(&about, licence));
     assert_eq!(all::<gtk::Button>(&about, "Close").len(), 1);
     press(&about, "Close");
@@ -42,7 +42,7 @@ pub fn tells_in_french() {
     for text in ["Horloge", "Version 0.0.1", "Site web", "Fermer"] {
         assert!(says(&about, text), "{text}");
     }
-    let licence = "© 2026 Sebastien Rousseau et les contributeurs de Beonux\nLogiciel libre, MIT OR Apache-2.0";
+    let licence = "© 2026 Sebastien Rousseau et les contributeurs de Beonux\nLogiciel libre, GPL-3.0-or-later";
     assert!(says(&about, licence));
     about.close();
     over.destroy();

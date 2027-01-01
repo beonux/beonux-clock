@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
-# SPDX-License-Identifier: MIT OR Apache-2.0
+# SPDX-License-Identifier: GPL-3.0-or-later
 [package]
 name = "beonux-clock-app"
 version = "0.0.1"
@@ -7,7 +7,7 @@ edition = "2021"
 # As gtk4 asks for it. Debian Stable has 1.85.
 rust-version = "1.92"
 description = "The window of the Beonux Clock"
-license = "MIT OR Apache-2.0"
+license = "GPL-3.0-or-later"
 repository = "https://github.com/beonux/beonux-clock"
 readme = "../README.md"
 keywords = ["alarm", "beonux", "clock", "gtk4", "timer"]
@@ -20,8 +20,8 @@ path = "src/main.rs"
 
 [dependencies]
 beonux-clock = { path = ".." }
-beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "f81417d" }
-beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "f81417d" }
+beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "fb6a4b6" }
+beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "fb6a4b6" }
 gtk = { package = "gtk4", version = "=0.11.5", features = ["v4_18"] }
 
 [lints.rust]

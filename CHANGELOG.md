@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The app is under GPL 3.0 or later, like the other apps of Beonux. Its library stays under MIT or Apache 2.0.
 - The menu behind the b has a last line, "About Clock", with the version, the licence and the website.
 - The words of a button stay in one line where there is room. "+1 min" took two.
 - A timer that ends while the computer sleeps rings as soon as it wakes. It waited behind the card of a missed alarm.

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The symbols of the four pages. Two of them come from the theme. It has nothing that is clearly
 //! an alarm or a stopwatch, only the face of a clock, so these two are drawn here.
