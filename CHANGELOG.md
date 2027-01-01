@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The words of a button stay in one line where there is room. "+1 min" took two.
 - A timer that ends while the computer sleeps rings as soon as it wakes. It waited behind the card of a missed alarm.
   The page of the timers says what happens during sleep.
 - The page of the alarms says that they ring only while you are signed in and the computer is awake. Only the manual said it.
