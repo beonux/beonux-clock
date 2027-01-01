@@ -64,6 +64,7 @@ button.open:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 2
 /* The card that rings. Its buttons are large, for a hand that is still asleep. */
 window.ringer { background: var(--bx-card); }
 .ringing { padding: 21px; }
+.ringing.odd { background: rgba(0, 0, 0, 0.0041); }
 .ringing > .symbol { color: var(--bx-accent); }
 .ringing .large { margin: 8px 0 5px; }
 .ringing > box { margin: 13px 0; }

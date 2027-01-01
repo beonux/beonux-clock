@@ -334,8 +334,11 @@ pub fn starts_a_timer() {
     let window = stage.usual("timers");
     let (page, maker) = (&window.timers.all, &window.timers.maker);
     let none = ModifierType::empty();
+    let asleep = "If the computer is asleep at the end, a timer rings when it wakes.";
     assert!(says(page, "To begin with") && !maker.deck.left.is_sensitive());
+    assert!(!says(page, asleep));
     click(&ball(page, "Start"));
+    assert!(says(page, asleep), "it stands below the timer that runs");
     assert!(!key(&window.window, Key::a, none));
     assert!(key(&window.window, Key::_1, none) && key(&maker.wheels[1], Key::_0, none));
     assert!(maker.wheels[2].is_focus() && maker.time() == [0, 10, 0]);

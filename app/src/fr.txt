@@ -34,6 +34,7 @@ Sun {} to {} = Soleil {} à {}
 The sun stays up = Le soleil ne se couche pas
 The sun stays down = Le soleil ne se lève pas
 Alarms ring only while you are signed in and the computer is awake. = Les alarmes sonnent seulement si votre session est ouverte et que l’ordinateur n’est pas en veille.
+If the computer is asleep at the end, a timer rings when it wakes. = Si l’ordinateur est en veille à la fin, un minuteur sonne à son réveil.
 Press + to set one. = Appuyez sur + pour en régler une.
 Next alarm = Prochaine alarme
 All alarms = Toutes les alarmes

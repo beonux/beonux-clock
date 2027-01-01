@@ -189,3 +189,31 @@ pub fn silent() {
     assert!(says(&card.window, "Get up") && stage.played().is_empty());
     press(&card.window, "9 minutes more");
 }
+
+/// What rings never waits behind an alarm that was only missed.
+pub fn missed() {
+    let stage = Stage::with("missed", "en_GB.UTF-8", |book, now| {
+        book.add_alarm(493, "Get up");
+        book.add_timer(80, "Tea", now);
+        book.add_alarm(613, "Train");
+    });
+    // It slept through both, and only the timer can still ring.
+    stage.pass(1200);
+    let card = stage.card();
+    let ground = || card.window.child().unwrap().has_css_class("odd");
+    let first = ground();
+    assert!(says(&card.window, "Tea") && says(&card.window, "00:00"));
+    assert!(stage.told().unwrap().contains("timer"));
+    stage.order("stop");
+    assert!(says(&card.window, "08:13") && says(&card.window, "Get up"));
+    assert_eq!(stage.told(), None, "a missed one does not ring");
+    assert_ne!(ground(), first, "nothing of the last name stays");
+    // Nobody has closed it when the next alarm is due.
+    stage.pass(6060);
+    assert!(says(&card.window, "10:13") && says(&card.window, "Train"));
+    assert!(stage.told().unwrap().contains("alarm"));
+    press(&card.window, "Stop");
+    assert!(says(&card.window, "Get up"), "it is still told");
+    press(&card.window, "Close");
+    assert!(stage.clock.card().is_none());
+}

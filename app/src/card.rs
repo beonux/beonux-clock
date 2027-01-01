@@ -78,7 +78,14 @@ pub fn calls(link: &Link, rings: Vec<Ring>) -> Vec<Call> {
             is_timer: true,
         }),
     };
-    rings.into_iter().filter_map(call).collect()
+    let mut calls: Vec<_> = rings.into_iter().filter_map(call).collect();
+    in_order(&mut calls);
+    calls
+}
+
+/// What rings goes before what was only missed: that makes no sound, and nobody would know that more waits behind it.
+fn in_order(calls: &mut [Call]) {
+    calls.sort_by_key(|call| call.sound.is_none());
 }
 
 impl Card {
@@ -195,9 +202,14 @@ impl Card {
             .is_some_and(|call| !call.is_timer && call.sound.is_some())
     }
 
-    /// Ring these as well, after those that are there.
+    /// Ring these as well, after those that ring already. One that was only missed gives way.
     pub fn add(&self, calls: Vec<Call>) {
+        let first = self.calls.borrow().front().cloned();
         self.calls.borrow_mut().extend(calls);
+        in_order(self.calls.borrow_mut().make_contiguous());
+        if self.calls.borrow().front() != first.as_ref() {
+            self.show();
+        }
     }
 
     /// Do what a button of the card does, for the lock screen. One that came too late can only be closed.
@@ -258,6 +270,7 @@ impl Card {
     }
 
     fn tell(&self, call: &Call) {
+        self.draw_anew();
         self.glyphs[0].set_visible(!call.is_timer);
         self.glyphs[1].set_visible(call.is_timer);
         let name = self.say(&call.name, call);
@@ -269,6 +282,17 @@ impl Card {
         self.offer(call);
         self.sound(call);
         self.tell_the_lock_screen(call);
+    }
+
+    /// Give the whole card another ground that nobody sees. GTK draws again only where something changed. Around letters
+    /// that is a little too small, so a line of the last name stayed.
+    fn draw_anew(&self) {
+        let all = self.window.child().filter(|all| !all.has_css_class("odd"));
+        self.window
+            .child()
+            .iter()
+            .for_each(|all| all.remove_css_class("odd"));
+        all.iter().for_each(|all| all.add_css_class("odd"));
     }
 
     /// Say what rings and never its name. What came too late does not ring.

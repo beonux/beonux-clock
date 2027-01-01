@@ -19,11 +19,13 @@ use gtk::Orientation;
 use super::dial::Dial;
 use super::Link;
 use crate::maker::Maker;
-use crate::parts::{ball, clear, entry, head, page, Entry};
+use crate::parts::{ball, clear, entry, head, note, page, Entry};
 use crate::say;
 
 /// The lengths that are offered to a person who has not started a timer yet, in minutes.
 pub const READY: [u32; 3] = [5, 10, 30];
+/// No program of a person can wake a computer, so the page says what happens instead.
+const ASLEEP: &str = "If the computer is asleep at the end, a timer rings when it wakes.";
 /// The symbols of the round buttons.
 const START: &str = "media-playback-start-symbolic";
 const PAUSE: &str = "media-playback-pause-symbolic";
@@ -59,6 +61,8 @@ pub struct Timers {
     link: Link,
     lines: gtk::Box,
     shown: RefCell<Vec<Line>>,
+    /// What happens to the running ones while the computer sleeps.
+    asleep: gtk::Label,
     part: gtk::Label,
     rows: gtk::Box,
     /// The recent ones that the rows show.
@@ -85,9 +89,11 @@ impl Timers {
         maker.hide_the_days();
         let lines = gtk::Box::new(Orientation::Vertical, 0);
         lines.add_css_class("running");
+        let asleep = note(&session.say(ASLEEP));
         let (part, rows) = (part(""), gtk::Box::new(Orientation::Vertical, 0));
         let below = gtk::Box::new(Orientation::Vertical, 0);
         below.append(&lines);
+        below.append(&asleep);
         below.append(&maker.all);
         below.append(&part);
         below.append(&rows);
@@ -97,6 +103,7 @@ impl Timers {
             link,
             lines,
             shown: RefCell::default(),
+            asleep,
             part,
             rows,
             recent: RefCell::default(),
@@ -170,6 +177,7 @@ impl Timers {
                 .replace(timers.iter().map(|timer| self.line(timer)).collect());
         }
         self.lines.set_visible(!timers.is_empty());
+        self.asleep.set_visible(!timers.is_empty());
         for (line, timer) in self.shown.borrow().iter().zip(&timers) {
             self.fill(line, timer, now);
         }
