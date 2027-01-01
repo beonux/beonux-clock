@@ -52,7 +52,7 @@ pub struct Frame {
 /// The menu behind the Beonux symbol.
 fn menu(language: &Language) -> gtk::MenuButton {
     let say = |text: &str| language.say(text);
-    let names = ["New alarm", "New timer", "Close"].map(say);
+    let names = ["New alarm", "New timer", "Close", "About Clock"].map(say);
     let line = |symbol, name, keys, action| Line {
         symbol,
         name,
@@ -65,6 +65,7 @@ fn menu(language: &Language) -> gtk::MenuButton {
             line("list-add-symbolic", &names[0], "Ctrl N", "win.new::alarms"),
             line("list-add-symbolic", &names[1], "Ctrl T", "win.new::timers"),
             line("window-close-symbolic", &names[2], "Ctrl W", "window.close"),
+            line("help-about-symbolic", &names[3], "", "win.about"),
         ],
     )
 }

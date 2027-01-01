@@ -14,6 +14,7 @@ use gtk::gdk::{Key, ModifierType};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
+use crate::about;
 use crate::card::{calls, Card};
 use crate::frame::{Frame, WAYS};
 use crate::page::alarms::Alarms;
@@ -260,6 +261,14 @@ impl Window {
             });
             self.window.add_action(&action);
         }
+        let tell = gio::SimpleAction::new("about", None);
+        let own = Rc::downgrade(self);
+        tell.connect_activate(move |_, _| {
+            own.upgrade().iter().for_each(|own| {
+                about::open(&own.window, &own.session.language);
+            });
+        });
+        self.window.add_action(&tell);
         let keys = gtk::EventControllerKey::new();
         let own = Rc::downgrade(self);
         keys.connect_key_pressed(move |_, key, _, state| {

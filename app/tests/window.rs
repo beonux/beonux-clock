@@ -6,6 +6,8 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+#[path = "support/about.rs"]
+mod about;
 #[path = "support/looks.rs"]
 mod looks;
 #[path = "support/pages.rs"]
@@ -20,7 +22,7 @@ mod stage;
 /// A name, and what is tried.
 type Try = (&'static str, fn());
 
-const TRIES: [Try; 31] = [
+const TRIES: [Try; 33] = [
     ("a city that is typed gets a row", pages::adds_a_city),
     ("a city goes away again", pages::removes_a_city),
     (
@@ -44,6 +46,8 @@ const TRIES: [Try; 31] = [
     ("a timer is changed while it runs", pages::changes_a_timer),
     ("the stopwatch takes laps", pages::takes_laps),
     ("every key does its deed", pages::keys),
+    ("the menu tells about the app", about::tells),
+    ("and it does so in French", about::tells_in_french),
     ("an alarm rings, and again nine minutes later", rings::again),
     ("two that ring at once wait for each other", rings::both),
     ("a timer rings and gets a minute more", rings::timer),
