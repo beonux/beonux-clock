@@ -82,10 +82,12 @@ pub fn has_no_city() {
 }
 
 pub fn adds_an_alarm() {
+    let asleep = "Alarms ring only while you are signed in and the computer is awake.";
     let stage = Stage::new("alarm");
     let window = stage.usual("alarms");
     let (page, maker) = (&window.alarms.all, &window.alarms.maker);
     assert!(says(page, "No alarm") && says(page, "Press + to set one.") && !says(page, "Change"));
+    assert!(!says(page, asleep), "nothing can be missed yet");
     let none = ModifierType::empty();
     // Only digits: they open the wheels, and the second wheel follows the first.
     assert!(!key(&window.window, Key::a, none) && !maker.all.is_mapped());
@@ -96,6 +98,7 @@ pub fn adds_an_alarm() {
     assert!(key(&maker.wheels[1], Key::_0, none) && key(&maker.wheels[1], Key::_0, none));
     enter(&maker.name, "Get up");
     assert!(!maker.all.is_mapped(), "Return is done with it");
+    assert!(says(page, asleep), "a person hears it with the first alarm");
     assert!(!key(&window.window, Key::Return, none));
     assert!(key(&window.window, Key::_9, none));
     assert!(key(&maker.wheels[1], Key::_3, none) && key(&maker.wheels[1], Key::_0, none));

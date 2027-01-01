@@ -76,7 +76,7 @@ impl Alarms {
         first.append(&next.all);
         first.append(&change);
         let after = note(&say(
-            "After a restart, alarms ring once you have signed in.",
+            "Alarms ring only while you are signed in and the computer is awake.",
         ));
         let (others, rows) = (
             part(&say("All alarms")),

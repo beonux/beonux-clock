@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The page of the alarms says that they ring only while you are signed in and the computer is awake. Only the manual said it.
 - The window comes also when you open the app at the moment in which it ends. Nothing came then.
 - A release needs the day of its version in this file, and its tag a commit of the main branch.
 - Letters follow the text size that a person chose for the desktop. Nothing is cut with the largest ones in a window of 302 points, in
