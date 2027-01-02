@@ -25,67 +25,45 @@ def run_tool(words: list[str], env: dict[str, str]) -> str:
     return subprocess.run(words, check=True, text=True, stdout=subprocess.PIPE, cwd=ROOT, env=env).stdout
 
 
-def measure_swift() -> dict[str, tuple[int, int]]:
-    """Build with coverage instrumentation, run the Swift tests, and parse llvm-cov JSON."""
-    env = os.environ.copy()
-    target_dir = Path(env.get("CARGO_TARGET_DIR", ROOT / "target"))
-    module_cache = env.get("SWIFT_MODULE_CACHE", "/tmp/beonux-clock-swift-cache")
-    Path(module_cache).mkdir(parents=True, exist_ok=True)
-    subprocess.run(
-        ["cargo", "build", "--locked", "--offline", "-p", "beonux-clock-ffi"],
-        check=True,
-        cwd=ROOT,
-        env=env,
-    )
-    with tempfile.TemporaryDirectory() as folder:
-        binary = Path(folder) / "beonux-clock-macos-cov"
-        profraw = Path(folder) / "default.profraw"
-        profdata = Path(folder) / "default.profdata"
-        run_tool(
-            [
-                "swiftc",
-                "-Onone",
-                "-parse-as-library",
-                "-profile-generate",
-                "-profile-coverage-mapping",
-                "-module-cache-path",
-                module_cache,
-                "-module-name",
-                "BeonuxClockTests",
-                "-I",
-                "ffi/include",
-                "-L",
-                str(target_dir / "debug"),
-                "-lbeonux_clock_ffi",
-                "-framework",
-                "AppKit",
-                "-o",
-                str(binary),
-                *SOURCES,
-                "macos/Tests/ClockTests.swift",
-            ],
-            env,
-        )
-        test_env = env.copy()
-        test_env["LLVM_PROFILE_FILE"] = str(profraw)
-        subprocess.run([str(binary)], check=True, cwd=ROOT, env=test_env)
-        run_tool(["xcrun", "llvm-profdata", "merge", "-sparse", str(profraw), "-o", str(profdata)], env)
-        exported = run_tool(
-            ["xcrun", "llvm-cov", "export", "-instr-profile", str(profdata), str(binary)],
-            env,
-        )
-    parsed = json.loads(exported)
+def build_and_export(folder: Path, target_dir: Path, module_cache: str, env: dict[str, str]) -> str:
+    """Compile with coverage mapping, run tests, and export llvm-cov JSON."""
+    binary = folder / "beonux-clock-macos-cov"
+    profraw, profdata = folder / "default.profraw", folder / "default.profdata"
+    flags = [
+        "swiftc", "-Onone", "-parse-as-library", "-profile-generate", "-profile-coverage-mapping",
+        "-module-cache-path", module_cache, "-module-name", "BeonuxClockTests",
+        "-I", "ffi/include", "-L", str(target_dir / "debug"), "-lbeonux_clock_ffi",
+        "-framework", "AppKit", "-o", str(binary), *SOURCES, "macos/Tests/ClockTests.swift",
+    ]
+    run_tool(flags, env)
+    subprocess.run([str(binary)], check=True, cwd=ROOT, env={**env, "LLVM_PROFILE_FILE": str(profraw)})
+    run_tool(["xcrun", "llvm-profdata", "merge", "-sparse", str(profraw), "-o", str(profdata)], env)
+    return run_tool(["xcrun", "llvm-cov", "export", "-instr-profile", str(profdata), str(binary)], env)
+
+
+def parse_counts(exported: str) -> dict[str, tuple[int, int]]:
+    """Extract covered and total line counts for tracked Swift sources."""
     counts: dict[str, tuple[int, int]] = {}
-    for entry in parsed["data"][0]["files"]:
-        filename = Path(entry["filename"]).resolve()
+    for entry in json.loads(exported)["data"][0]["files"]:
         try:
-            rel = str(filename.relative_to(ROOT))
+            rel = str(Path(entry["filename"]).resolve().relative_to(ROOT))
         except ValueError:
             continue
         if rel in SOURCES:
             lines = entry["summary"]["lines"]
             counts[rel] = (int(lines["covered"]), int(lines["count"]))
     return counts
+
+
+def measure_swift() -> dict[str, tuple[int, int]]:
+    """Build with coverage instrumentation, run the Swift tests, and parse llvm-cov JSON."""
+    env = os.environ.copy()
+    target_dir = Path(env.get("CARGO_TARGET_DIR", ROOT / "target"))
+    module_cache = env.get("SWIFT_MODULE_CACHE", "/tmp/beonux-clock-swift-cache")
+    Path(module_cache).mkdir(parents=True, exist_ok=True)
+    subprocess.run(["cargo", "build", "--locked", "--offline", "-p", "beonux-clock-ffi"], check=True, cwd=ROOT, env=env)
+    with tempfile.TemporaryDirectory() as folder:
+        return parse_counts(build_and_export(Path(folder), target_dir, module_cache, env))
 
 
 def report_coverage(counts: dict[str, tuple[int, int]]) -> bool:
