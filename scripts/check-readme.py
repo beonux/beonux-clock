@@ -39,8 +39,8 @@ if len(images) != text.count("<img ") or len(images) < 8:
 for url, alt in images:
     if not url.startswith(("https://cloudcdn.pro/", "https://img.shields.io/")):
         raise SystemExit(f"Unexpected image source for {alt}")
-if 'demo-1200-0.0.1.webp"' not in text.partition("## Contents")[0]:
-    raise SystemExit("The desktop tour belongs above Contents")
+if 'src="https://cloudcdn.pro/beonux-clock/v1/images/demo-' not in text.partition("## Contents")[0]:
+    raise SystemExit("The picture of Clock belongs above Contents")
 
 for guide in ("docs/BENCHMARKS.md", "docs/COMPARISON.md"):
     page = Path(guide)
