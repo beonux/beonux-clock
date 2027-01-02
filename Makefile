@@ -15,14 +15,14 @@
 # make anneal    what is proved about the compiled Rust, checked by Anneal
 # make licences  every file names its licence (reuse)
 
-# The library and the command build without GTK. `make window` is for the window.
-CORE := -p beonux-clock
+# The library, FFI and command build without GTK. `make window` is for the window.
+CORE := -p beonux-clock -p beonux-clock-ffi
 # Another screen that nobody sees can take the place of xvfb: make window SCREEN='...'
 SCREEN ?= env GDK_BACKEND=x11 xvfb-run -a
 # The tests have settings of their own, and the program that draws the screen does not get them.
 ALONE := env GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none GSETTINGS_SCHEMA_DIR=$(CURDIR)/target/schemas
 
-.PHONY: uninstall check test app build install verify-install window fmt lint doc deny complexity dependencies names pages coverage bench seeds fuzz lean anneal licences clean
+.PHONY: uninstall check test app build install verify-install window macos macos-test macos-coverage macos-install macos-uninstall fmt lint doc deny complexity dependencies names pages coverage bench seeds fuzz lean anneal licences clean
 PREFIX ?= /usr
 DESTDIR ?=
 
@@ -100,6 +100,25 @@ window:
 	@$(SCREEN) $(ALONE) bash scripts/coverage.sh app
 	@$(SCREEN) $(ALONE) cargo bench --locked -p beonux-clock-app
 
+MACOS_APP_DIR ?= /Applications
+
+macos:
+	@scripts/build_macos.sh app
+
+macos-test:
+	@scripts/build_macos.sh test
+
+macos-coverage:
+	@python3 -I scripts/coverage_swift.py
+
+macos-install: macos
+	@mkdir -p "$(MACOS_APP_DIR)"
+	@rm -rf "$(MACOS_APP_DIR)/Beonux Clock.app"
+	@cp -R "dist/Beonux Clock.app" "$(MACOS_APP_DIR)/Beonux Clock.app"
+
+macos-uninstall:
+	@rm -rf "$(MACOS_APP_DIR)/Beonux Clock.app"
+
 check: fmt lint doc deny complexity dependencies names pages
 
 fmt:
@@ -120,7 +139,7 @@ complexity:
 
 names:
 	@python3 -I scripts/check_names.py
-	@python3 -I scripts/check_unsafe.py
+	@python3 -I scripts/check_unsafe.py ffi/src/lib.rs
 
 dependencies:
 	@python3 -I scripts/dependency_check.py
@@ -135,7 +154,7 @@ pages:
 	@python3 -I scripts/check_versions.py
 
 coverage:
-	@cargo llvm-cov --locked --fail-under-lines 100 --fail-under-functions 100 --fail-under-regions 100
+	@cargo llvm-cov --locked $(CORE) --fail-under-lines 100 --fail-under-functions 100 --fail-under-regions 100
 
 bench:
 	@cargo bench --locked $(CORE)

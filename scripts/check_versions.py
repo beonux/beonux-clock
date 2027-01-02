@@ -31,6 +31,7 @@ PLACES = {
     "man/fr/*.[1-8]": rf"^\.TH \S+ \d \S+ \"[^\"]*?{NUMBER}\"",
     "pkg/arch/PKGBUILD": rf"^pkgver={NUMBER}$",
     "pkg/debian/changelog": rf"^\S+ \({NUMBER}-",
+    "macos/Resources/Info.plist": rf"<key>CFBundleShortVersionString</key>\s*<string>{NUMBER}</string>",
 }
 
 

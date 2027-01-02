@@ -23,6 +23,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "beonux-clock-ffi"
+version = "0.0.1"
+dependencies = [
+ "beonux-clock",
+]
+
+[[package]]
 name = "beonux-look"
 version = "0.0.1"
 source = "git+https://github.com/beonux/beonux-common?rev=278b563#278b5638fee60ce7847bbc60e3332759af6ca212"

@@ -1,0 +1,4 @@
+module BeonuxClockFFI {
+    header "beonux_clock.h"
+    export *
+}

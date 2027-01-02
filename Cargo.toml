@@ -12,8 +12,8 @@ categories = ["date-and-time", "command-line-utilities"]
 publish = false
 
 [workspace]
-members = ["app"]
-default-members = ["."]
+members = ["ffi", "app"]
+default-members = [".", "ffi"]
 resolver = "2"
 
 [lib]
