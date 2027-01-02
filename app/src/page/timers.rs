@@ -85,7 +85,7 @@ impl Timers {
     pub fn new(link: Link) -> Rc<Self> {
         let session = Rc::clone(&link.session);
         let (head, title) = head(&session.say("Timers"));
-        let plus = plus(&session.say("New timer"));
+        let plus = plus(&session.say("New Timer"));
         head.append(&plus);
         let parts = [
             (24, "hours", "Hours"),
@@ -167,7 +167,7 @@ impl Timers {
         ] {
             part.set_visible(has_timers && !is_new);
         }
-        let title = if is_new { "New timer" } else { "Timers" };
+        let title = if is_new { "New Timer" } else { "Timers" };
         self.title.set_label(&self.link.session.say(title));
     }
 
@@ -308,7 +308,7 @@ impl Timers {
 
     fn fill(&self, line: &Line, timer: &Timer, now: i64) {
         let runs = matches!(timer.state, State::Runs(_));
-        let word = self.link.session.say(if runs { "Pause" } else { "Go on" });
+        let word = self.link.session.say(if runs { "Pause" } else { "Go On" });
         let name = self.words(&timer.name, (timer.length / 1000) as u32);
         line.entry.time.set_label(&left(timer, now));
         if line.entry.note.text() != name {
@@ -384,7 +384,7 @@ impl Timers {
             words(&say("End"), Weight::Danger),
             words(&say("+1 min"), Weight::Plain),
         );
-        more.update_property(&[Property::Label(&say("One minute more"))]);
+        more.update_property(&[Property::Label(&say("One Minute More"))]);
         self.hear(&more, id, |timer, now| timer.add(60_000, now));
         let link = self.link.clone();
         end.connect_clicked(move |_| {

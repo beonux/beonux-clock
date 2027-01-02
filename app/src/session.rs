@@ -225,8 +225,8 @@ mod tests {
 
     /// Texts that are put together, or chosen from several.
     const MADE: [&str; 50] = [
-        "New alarm",
-        "New timer",
+        "New Alarm",
+        "New Timer",
         "Close",
         "Every day",
         "Monday to Friday",
@@ -237,9 +237,9 @@ mod tests {
         "Chimes",
         "Wood",
         "Pulse",
-        "Go on",
+        "Go On",
         "End",
-        "9 minutes more",
+        "9 Minutes More",
         "The time is up",
         "The computer stays awake for alarms, but closing the lid or turning it off silences them.",
         "Alarms ring only while you are signed in and the computer is awake.",
@@ -247,7 +247,7 @@ mod tests {
         "Stop",
         "Reset",
         "Lap",
-        "Change alarm",
+        "Change Alarm",
         "Alarm removed",
         "Fastest",
         "Slowest",

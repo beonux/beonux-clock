@@ -36,7 +36,7 @@ pub fn takes_laps() {
     press(page, "Stop");
     stage.pass(5);
     assert!(says(page, "03:28.00"), "it stands");
-    press(page, "Go on");
+    press(page, "Go On");
     stage.pass(3600);
     assert!(says(page, "1:03:28.00"));
     press(page, "Stop");

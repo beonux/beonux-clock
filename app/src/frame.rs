@@ -57,8 +57,8 @@ pub struct Frame {
 fn menu(language: &Language) -> gtk::MenuButton {
     let say = |text: &str| language.say(text);
     let names = [
-        "New alarm",
-        "New timer",
+        "New Alarm",
+        "New Timer",
         "Clock User Guide",
         "About Clock",
         "Quit Clock",

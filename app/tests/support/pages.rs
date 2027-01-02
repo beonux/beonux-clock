@@ -87,7 +87,7 @@ pub fn adds_an_alarm() {
     let stage = Stage::new("alarm");
     let window = stage.usual("alarms");
     let (page, maker) = (&window.alarms.all, &window.alarms.maker);
-    assert!(says(page, "No alarm") && says(page, "New alarm") && says(page, "Alarms"));
+    assert!(says(page, "No alarm") && says(page, "New Alarm") && says(page, "Alarms"));
     assert!(!says(page, asleep), "nothing can be missed yet");
     let none = ModifierType::empty();
     // Only digits: they open the wheels, and the second wheel follows the first.
@@ -97,7 +97,7 @@ pub fn adds_an_alarm() {
     assert!(key(&window.window, Key::_7, none) && maker.wheels[1].is_focus());
     assert_eq!(maker.time(), [7, 12]);
     assert!(says(page, asleep), "a person hears it with the first alarm");
-    assert!(says(page, "New alarm") && !says(page, "Alarms"));
+    assert!(says(page, "New Alarm") && !says(page, "Alarms"));
     assert!(key(&maker.wheels[1], Key::_0, none) && key(&maker.wheels[1], Key::_0, none));
     enter(&maker.name, "Get up");
     assert!(!maker.all.is_mapped(), "Return is done with it");
@@ -157,13 +157,13 @@ pub fn sets_with_the_wheels() {
     let stage = Stage::new("wheels");
     let window = stage.usual("alarms");
     let (page, maker) = (&window.alarms.all, &window.alarms.maker);
-    click(&ball(page, "New alarm"));
+    click(&ball(page, "New Alarm"));
     // They begin at the time that it is.
     assert_eq!(maker.time(), [8, 12]);
     assert!(!says(page, "Remove") && maker.chosen_days() == Days::ONCE);
     click(&ball(page, "Cancel"));
     assert!(!maker.all.is_mapped() && stage.book().alarms.is_empty());
-    press(page, "New alarm");
+    press(page, "New Alarm");
     assert!(key(&window.window, Key::Escape, ModifierType::empty()) && !maker.all.is_mapped());
     assert!(!key(&window.window, Key::Escape, ModifierType::empty()));
     assert!(key(&window.window, Key::n, ModifierType::CONTROL_MASK));
@@ -229,7 +229,7 @@ pub fn changes_an_alarm() {
     assert!(alarm.on && alarm.minute == 425 && says(page, "Rings in 22 hours 53 minutes"));
     press(page, "07:05");
     assert_eq!(maker.time(), [7, 5]);
-    assert!(says(page, "Change alarm"));
+    assert!(says(page, "Change Alarm"));
     press(page, "Remove");
     assert!(stage.book().alarm(1).is_none() && !maker.all.is_mapped() && says(page, "08:30"));
 }
@@ -346,9 +346,9 @@ pub fn starts_a_timer() {
     click(&ball(page, "Start"));
     assert!(says(page, asleep), "it stands below the timer that runs");
     assert!(!key(&window.window, Key::a, none));
-    assert!(!maker.all.is_mapped() && !says(page, "New timer"));
+    assert!(!maker.all.is_mapped() && !says(page, "New Timer"));
     assert!(key(&window.window, Key::_1, none) && key(&maker.wheels[1], Key::_0, none));
-    assert!(says(page, "New timer") && !says(page, asleep));
+    assert!(says(page, "New Timer") && !says(page, asleep));
     assert!(maker.wheels[2].is_focus() && maker.time() == [0, 10, 0]);
     enter(&maker.name, "Tea");
     let set: Vec<_> = stage
@@ -389,12 +389,12 @@ pub fn starts_with_the_wheels() {
         (30_000, "Egg", "pulse")
     );
     assert_eq!(maker.time(), [0, 5, 0], "ready for the next one");
-    click(&ball(page, "New timer"));
+    click(&ball(page, "New Timer"));
     assert!(maker.all.is_mapped() && maker.wheels[1].is_focus());
     maker.wheels[0].turn(1);
     click(&maker.deck.left);
     assert!(maker.time() == [0, 5, 0] && !maker.all.is_mapped());
-    click(&ball(page, "New timer"));
+    click(&ball(page, "New Timer"));
     assert!(key(&window.window, Key::Escape, ModifierType::empty()) && !maker.all.is_mapped());
     assert!(!key(&window.window, Key::Escape, ModifierType::empty()));
     // The same one again, with one press.
@@ -422,7 +422,7 @@ pub fn changes_a_timer() {
     stage.pass(60);
     assert!(says(page, "05:00"), "it stands");
     press(page, "+1 min");
-    click(&ball(page, "Go on"));
+    click(&ball(page, "Go On"));
     assert_eq!(stage.book().timers[0].state, State::Runs(NOW + 420_000));
     assert!(says(page, "06:00"));
     press(page, "Tea, 6 min");

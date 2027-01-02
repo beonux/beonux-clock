@@ -162,7 +162,7 @@ impl Stopwatch {
         let start = match (runs, shown) {
             (true, _) => "Stop",
             (false, 0) => "Start",
-            (false, _) => "Go on",
+            (false, _) => "Go On",
         };
         self.start.set_label(&session.say(start));
         self.lap

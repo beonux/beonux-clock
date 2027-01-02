@@ -6,7 +6,7 @@
 use crate::day::weekday;
 use crate::zone::Zone;
 
-/// How many seconds later "9 minutes more" rings.
+/// How many seconds later "9 Minutes More" rings.
 pub const MORE: i64 = 9 * 60;
 /// An alarm that is later than this, as the computer was off, only leaves a note.
 pub const LATE: i64 = 15 * 60;
@@ -56,7 +56,7 @@ pub struct Alarm {
     pub name: String,
     /// The short name of the sound.
     pub sound: String,
-    /// When it rings again, after "9 minutes more".
+    /// When it rings again, after "9 Minutes More".
     pub again: Option<i64>,
 }
 

@@ -87,12 +87,12 @@ impl Alarms {
     pub fn new(link: Link) -> Rc<Self> {
         let say = |text: &str| link.session.say(text);
         let (head, title) = head(&say("Alarms"));
-        let plus = plus(&say("New alarm"));
+        let plus = plus(&say("New Alarm"));
         head.append(&plus);
         let parts = [(24, "", "Hours"), (60, "", "Minutes")];
         let maker = Maker::new(&link, &parts, ("emblem-ok-symbolic", "Done"));
         maker.all.set_visible(false);
-        let (empty, first) = empty(&say("No alarm"), &say("New alarm"));
+        let (empty, first) = empty(&say("No alarm"), &say("New Alarm"));
         let is_beonux = !link.session.setup.has_buttons;
         let truth = say(if is_beonux { AWAKE } else { ASLEEP });
         let after = note(&truth);
@@ -145,8 +145,8 @@ impl Alarms {
         self.plus.set_visible(!is_open);
         let title = match (is_open, self.open.get()) {
             (false, _) => "Alarms",
-            (true, None) => "New alarm",
-            (true, Some(_)) => "Change alarm",
+            (true, None) => "New Alarm",
+            (true, Some(_)) => "Change Alarm",
         };
         self.title.set_label(&self.link.session.say(title));
     }

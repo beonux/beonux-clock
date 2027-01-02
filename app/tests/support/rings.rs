@@ -129,7 +129,7 @@ pub fn late() {
         &card.window,
         "It could not ring: the computer was off or asleep."
     ));
-    assert!(!says(&card.window, "9 minutes more"));
+    assert!(!says(&card.window, "9 Minutes More"));
     // It does not ring, so the lock screen has nothing to say, and there is nothing to put off.
     assert_eq!(stage.told(), None);
     stage.order("later");
@@ -187,7 +187,7 @@ pub fn silent() {
     let card = stage.card();
     for_a_while(Duration::from_millis(200));
     assert!(says(&card.window, "Get up") && stage.played().is_empty());
-    press(&card.window, "9 minutes more");
+    press(&card.window, "9 Minutes More");
 }
 
 /// What rings never waits behind an alarm that was only missed.

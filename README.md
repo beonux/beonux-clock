@@ -135,7 +135,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Area | Capability | Status |
 | :--- | :--- | :--- |
 | World times | Time, day, sunrise and sunset of each city, without a network | Works in the tests |
-| Alarms | Once or on days of the week, with a name, a sound and "9 minutes more" | Works in the tests |
+| Alarms | Once or on days of the week, with a name, a sound and "9 Minutes More" | Works in the tests |
 | Timers | Several at once, each up to a day, with a name. One press starts a recent one again | Works in the tests |
 | Setting a time | Wheels for a finger, a mouse, the arrow keys or typed digits | Works in the tests |
 | Stopwatch | Up to 999 laps, with the fastest and the slowest | Works in the tests |

@@ -364,8 +364,8 @@ impl Card {
                 "Close",
                 "It could not ring: the computer was off or asleep.",
             ),
-            (true, _) => ("One minute more", "Stop", ""),
-            _ => ("9 minutes more", "Stop", ""),
+            (true, _) => ("One Minute More", "Stop", ""),
+            _ => ("9 Minutes More", "Stop", ""),
         };
         self.more.set_visible(!more.is_empty());
         self.more.set_label(&say(more));

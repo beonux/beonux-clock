@@ -14,11 +14,11 @@ Keywords[fr]=heure;alarme;réveil;minuteur;chronomètre;monde;
 Actions=alarms;timers;
 
 [Desktop Action alarms]
-Name=New alarm
+Name=New Alarm
 Name[fr]=Nouvelle alarme
 Exec=beonux-clock-window --page=alarms
 
 [Desktop Action timers]
-Name=New timer
+Name=New Timer
 Name[fr]=Nouveau minuteur
 Exec=beonux-clock-window --page=timers
