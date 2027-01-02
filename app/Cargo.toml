@@ -20,8 +20,8 @@ path = "src/main.rs"
 
 [dependencies]
 beonux-clock = { path = ".." }
-beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "278b563" }
-beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "278b563" }
+beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "7daa921cb499ee4318a80db071ba49fc18947d85" }
+beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "7daa921cb499ee4318a80db071ba49fc18947d85" }
 gtk = { package = "gtk4", version = "=0.11.5", features = ["v4_18"] }
 
 [lints.rust]
