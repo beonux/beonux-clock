@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+cff-version: 1.2.0
+title: beonux-clock
+message: >-
+  If you refer to beonux-clock in research or writing, please cite it
+  with these details.
+type: software
+authors:
+  - given-names: Sebastien
+    family-names: Rousseau
+    email: sebastienrousseau@users.noreply.github.com
+repository-code: https://github.com/beonux/beonux-clock
+url: https://github.com/beonux/beonux-clock
+abstract: >-
+  Clock for the Beonux desktop: world times with sunrise and sunset,
+  alarms, a stopwatch and timers.
+keywords:
+  - clock
+  - alarm
+  - timezone
+  - rust
+  - beonux
+license: GPL-3.0-or-later
+version: 0.0.1

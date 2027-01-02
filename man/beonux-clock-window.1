@@ -1,0 +1,54 @@
+.\" SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH BEONUX-CLOCK-WINDOW 1 2026-12-31 "beonux-clock 0.0.1" "User Commands"
+.SH NAME
+beonux-clock-window \- the window of Clock
+.SH SYNOPSIS
+.B beonux-clock-window
+.RI [ OPTION ]
+.SH DESCRIPTION
+Clock opens its window: world times, alarms, a stopwatch and timers.
+When Clock is already running, the running one opens it.
+.PP
+Alarms and timers ring with the window closed, too.
+systemd starts this program at the right moment.
+.SH OPTIONS
+.TP
+.BI \-\-page= PAGE
+Open at this page:
+.BR world ", " alarms ", " stopwatch " or " timers .
+.TP
+.B \-\-ring
+Ring what is to ring now, without the window.
+systemd uses this.
+.TP
+.BR \-h ", " \-\-help
+Show the options.
+.TP
+.B \-\-help\-all
+Show all options.
+.TP
+.B \-\-help\-gapplication
+Show the options that GTK adds.
+.TP
+.B \-\-gapplication\-service
+Wait without a window.
+This is for the session bus.
+.SH KEYS
+Control and 1 to 4 open the four pages, Control and N the wheels for a new alarm, Control and T those for a new timer.
+F1 opens the user guide.
+Control and W, or Control and Q, closes the window.
+.SH FILES
+.TP
+.I ~/.local/state/beonux-clock/clock.txt
+Alarms, timers, rounds and cities, one in each line.
+.SH ENVIRONMENT
+.TP
+.BR LC_ALL ", " LC_MESSAGES ", " LANG
+The first one that is set chooses English or French.
+.SH EXIT STATUS
+0 after the window was closed, 1 when an option is not known.
+.SH REPORTING BUGS
+https://github.com/beonux/beonux-clock/issues
+.SH SEE ALSO
+.BR beonux-clock (1)

@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=Clock
+Name[fr]=Horloge
+Comment=World times, alarms, timers and a stopwatch
+Comment[fr]=Heures du monde, alarmes, minuteurs et chronomètre
+Exec=beonux-clock-window
+Icon=clock
+Terminal=false
+StartupNotify=true
+Categories=Utility;Clock;GTK;
+Keywords=time;alarm;timer;stopwatch;world;
+Keywords[fr]=heure;alarme;réveil;minuteur;chronomètre;monde;
+Actions=alarms;timers;
+
+[Desktop Action alarms]
+Name=New alarm
+Name[fr]=Nouvelle alarme
+Exec=beonux-clock-window --page=alarms
+
+[Desktop Action timers]
+Name=New timer
+Name[fr]=Nouveau minuteur
+Exec=beonux-clock-window --page=timers

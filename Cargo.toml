@@ -1,0 +1,30 @@
+[package]
+name = "beonux-clock"
+version = "0.0.1"
+edition = "2021"
+rust-version = "1.85"
+description = "World times, alarms, timers and a stopwatch: the part of the Beonux Clock without a window"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/beonux/beonux-clock"
+readme = "README.md"
+keywords = ["alarm", "clock", "sunrise", "timer", "timezone"]
+categories = ["date-and-time", "command-line-utilities"]
+publish = false
+
+[workspace]
+members = ["app"]
+default-members = ["."]
+resolver = "2"
+
+[lib]
+name = "beonux_clock"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[[bench]]
+name = "steps"
+harness = false

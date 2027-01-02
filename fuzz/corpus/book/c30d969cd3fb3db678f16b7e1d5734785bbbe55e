@@ -1,0 +1,5 @@
+sey "no" \
+timer 4 300000 runs 1798784700000 chimes Tea
+timer 5 600000 paused 599000 chimes
+watch 1000 1794600000
+rou700

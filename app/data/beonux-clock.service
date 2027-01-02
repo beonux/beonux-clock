@@ -1,0 +1,12 @@
+# After each sign-in the next alarm has to be planned again: systemd forgets it
+# when the session ends.
+[Unit]
+Description=Plan the next alarm of the Beonux Clock
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/beonux-clock plan
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,16 @@
+Source: beonux-clock
+Section: utils
+Priority: optional
+Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+Build-Depends: cargo (>= 1.92) | rustup, libgtk-4-dev (>= 4.18), pkgconf, python3
+Standards-Version: 4.7.2
+Homepage: https://github.com/beonux/beonux-clock
+Rules-Requires-Root: no
+
+Package: beonux-clock
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends}, pipewire-bin, systemd, tzdata
+Description: world times, alarms, timers and a stopwatch
+ Clock shows the time in the cities of a person with sunrise and sunset, rings
+ alarms and timers, and counts with rounds. A command says the same to other
+ programs as JSON, once or after each change.

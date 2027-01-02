@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+version = 1
+
+# Files that cannot or do not name their own licence.
+[[annotations]]
+path = ["**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Sebastien Rousseau and Beonux contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The library and the tools around it, which other projects may take.
+[[annotations]]
+path = ["src/**", "benches/**", "examples/**", "tests/**", "proofs/**", "fuzz/**", "scripts/**", "pkg/**", "completions/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Sebastien Rousseau and Beonux contributors"
+SPDX-License-Identifier = "MIT OR Apache-2.0"

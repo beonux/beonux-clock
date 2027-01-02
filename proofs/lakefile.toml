@@ -1,0 +1,6 @@
+name = "clock_proofs"
+version = "0.0.1"
+defaultTargets = ["ClockProofs"]
+
+[[lean_lib]]
+name = "ClockProofs"

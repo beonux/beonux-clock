@@ -1,0 +1,11 @@
+seen 1798704000000
+city Asia/Tokyo
+city America/New_York
+alarm 1 420 31 on - bell Get up
+alarm 2 492 0 on 1798705260000 bell
+alarm 3 600 127 off - chime Say "no" \
+timer 4 300000 runs 1798704700000 chimes Tea
+timer 5 600000 paused 599000 chimes
+watch 1000 1798704600000
+round 100
+round 700

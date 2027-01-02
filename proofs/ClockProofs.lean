@@ -1,0 +1,8 @@
+-- SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+-- SPDX-License-Identifier: MIT OR Apache-2.0
+
+import ClockProofs.Alarm
+import ClockProofs.Day
+import ClockProofs.Timer
+import ClockProofs.Watch
+import ClockProofs.Zone

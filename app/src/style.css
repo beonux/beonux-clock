@@ -1,0 +1,72 @@
+/* Sizes are golden steps: 1 2 3 5 8 13 21 34 55 89 144 for space, and 47 and 76 for the large digits. */
+/* Buttons, fields, choices, lines and ways come from beonux-look. Here is only what a clock has. */
+.side .first { margin: 0 0 3px -1px; }
+.upper { padding: 8px 8px 0; }
+.head { padding: 21px 21px 13px; }
+.narrow .head { padding: 5px 21px 13px; }
+/* The plus is bare, and its arms end where the lists below it end. */
+.head > button.round { margin: 0 -13px 0 0; }
+.display { font-family: "Beonux Display", "Beonux Sans"; font-size: 29px; font-weight: 700; }
+.below { padding: 0 21px 21px; }
+/* What goes on below the edge fades away there, so that nobody takes the cut for the end. */
+scrolledwindow > undershoot.bottom { background-image: linear-gradient(to top, var(--bx-page), alpha(var(--bx-page), 0)); background-size: 100% 13px; background-position: bottom; background-repeat: no-repeat; }
+.note { color: var(--bx-quiet); font-size: 13px; }
+.below > .note { margin: 0 0 8px; }
+.below > .note:last-child { margin: 5px 0 0; }
+.below > box > .part:first-child { padding-top: 0; }
+.trouble { margin: 13px 21px 0; padding: 13px; border-radius: 8px; background: var(--bx-card); box-shadow: inset 0 0 0 1px var(--bx-edge); font-weight: 600; }
+
+/* The digits have one width, so that nothing moves while they change. */
+.digits, .large, .left, .even, wheel { font-feature-settings: "tnum"; }
+.digits { font-family: "Beonux Display", "Beonux Sans"; font-size: 47px; font-weight: 300; }
+.digits.off { color: var(--bx-quiet); }
+.place .digits { min-width: 144px; }
+.narrow .place .digits { min-width: 89px; font-size: 29px; font-weight: 400; }
+.large { font-family: "Beonux Display", "Beonux Sans"; font-size: 76px; font-weight: 300; line-height: 1; }
+.narrow .large.long, .slim .large { font-size: 47px; }
+/* A quarter of a small screen is as narrow as this. */
+.slim .below { padding: 0 13px 21px; }
+.slim .tabs { margin: 5px 8px 13px; border-radius: 21px; }
+/* The longest word would touch a round end. */
+.slim .tabs button { border-radius: 13px; }
+.slim .lap-row { border-spacing: 8px; }
+.slim .wheels { padding: 0 8px 0 0; border-spacing: 3px; }
+.slim .maker .heading { margin: 0; font-size: 13px; }
+/* With large letters three words and three wheels just fit. */
+.big .maker .heading { font-weight: 500; }
+/* A long word would touch both ends. Short ones keep the circle. */
+button.round.large.worded { min-width: 55px; padding: 0 21px; border-radius: 55px; }
+
+/* The wheels, over a band that shows what is chosen. */
+wheel { font-size: 21px; font-weight: 400; color: var(--bx-text); border-radius: 13px; }
+wheel:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }
+.wheels { border-spacing: 8px; }
+.band { min-height: 34px; border-radius: 13px; background: var(--bx-raised); }
+.maker .heading { margin: 0 13px 0 0; }
+.deck { margin: 0 0 13px; }
+
+/* A circle for each day. */
+.days { margin: 0 -5px; }
+.days button.round.solid { margin: 0; font-weight: 500; }
+.days button.round.solid:checked { background-color: var(--bx-accent); box-shadow: none; color: var(--bx-ink); font-weight: 600; }
+.days button.round.solid:checked:hover { box-shadow: inset 0 0 0 2px var(--bx-ink); }
+
+/* A city, an alarm or a timer. Only what can be opened is a button. */
+.city { font-size: 18px; font-weight: 600; }
+.place { min-height: 89px; }
+.narrow .place, .narrow .place .words { margin: 0 0 3px; }
+button.open { padding: 0; border: none; border-radius: 8px; background: none; box-shadow: none; color: inherit; font-weight: inherit; }
+button.open:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 2px; }
+.running { margin: 0 0 5px; }
+.lap-row { border-spacing: 13px; min-height: 34px; padding: 0; border-top: 1px solid var(--bx-rim); }
+.pace { color: var(--bx-accent); font-weight: 600; }
+
+/* The card that rings. Its buttons are large, for a hand that is still asleep. */
+window.ringer { background: var(--bx-card); }
+.ringing { padding: 21px; }
+.ringing.odd { background: rgba(0, 0, 0, 0.0041); }
+.ringing > .symbol { color: var(--bx-accent); }
+.ringing .large { margin: 8px 0 5px; }
+.ringing > box { margin: 13px 0; }
+.ringing button { margin: 0; min-height: 55px; border-width: 0; border-radius: 13px; font-size: 18px; }
+.ringing button:focus-visible { outline-offset: 2px; }

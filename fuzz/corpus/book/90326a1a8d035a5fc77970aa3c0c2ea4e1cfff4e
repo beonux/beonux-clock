@@ -1,0 +1,4 @@
+seen 17996AsSa "no" \
+timer 4 030000 runs 1710009870000 chimes Tea
+timer 5 600000 paused 198 chimes 0
+round 700

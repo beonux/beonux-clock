@@ -1,0 +1,39 @@
+[package]
+name = "beonux-clock-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.beonux-clock]
+path = ".."
+
+[[bin]]
+name = "book"
+path = "fuzz_targets/book.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "typed"
+path = "fuzz_targets/typed.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "zone"
+path = "fuzz_targets/zone.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
