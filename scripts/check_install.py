@@ -17,6 +17,7 @@ WANTED = {
     "usr/share/applications/org.beonux.Clock.desktop",
     "usr/share/bash-completion/completions/beonux-clock",
     "usr/share/bash-completion/completions/beonux-clock-window",
+    "usr/share/doc/beonux-clock/USER-MANUAL.md",
     "usr/share/fish/vendor_completions.d/beonux-clock-window.fish",
     "usr/share/fish/vendor_completions.d/beonux-clock.fish",
     "usr/share/licenses/beonux-clock/Apache-2.0.txt",

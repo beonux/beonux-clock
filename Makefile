@@ -43,6 +43,7 @@ install: app
 	@sed -i 's|^ExecStart=/usr/bin/|ExecStart=$(PREFIX)/bin/|' "$(DESTDIR)$(PREFIX)/lib/systemd/user/beonux-clock.service"
 	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/man/man1" man/beonux-clock.1 man/beonux-clock-window.1
 	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock" LICENSES/GPL-3.0-or-later.txt LICENSES/MIT.txt LICENSES/Apache-2.0.txt
+	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/doc/beonux-clock" docs/USER-MANUAL.md
 	@install -Dm0644 completions/beonux-clock.bash "$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-clock"
 	@install -Dm0644 completions/beonux-clock-window.bash "$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-clock-window"
 	@install -Dm0644 completions/beonux-clock-window.fish "$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-clock-window.fish"
@@ -66,8 +67,10 @@ uninstall:
 	@rm -f "$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock/GPL-3.0-or-later.txt" \
 		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock/MIT.txt" \
 		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock/Apache-2.0.txt"
+	@rm -f "$(DESTDIR)$(PREFIX)/share/doc/beonux-clock/USER-MANUAL.md"
 	@# A folder goes only when it is empty: what somebody else put there stays.
 	@rmdir "$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock" 2>/dev/null || true
+	@rmdir "$(DESTDIR)$(PREFIX)/share/doc/beonux-clock" 2>/dev/null || true
 
 verify-install:
 	@rm -rf target/stage

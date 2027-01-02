@@ -34,7 +34,7 @@ pub fn adds_a_city() {
         "Today, 9 hours ahead",
         "03:12",
         "Today, 5 hours behind",
-        "Sun 08:06 to 16:00",
+        "Sun 08:06 to 16:01",
     ] {
         assert!(shown.iter().any(|one| one == text), "{text}: {shown:?}");
     }

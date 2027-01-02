@@ -1,13 +1,39 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The window on Clock itself, behind the last line of its menu.
+//! The windows behind the last lines of the menu: the guide, and the one on Clock itself.
 
+use std::rc::Rc;
+
+use crate::session::Session;
 use beonux_look::about::{self, About};
+use beonux_look::guide;
 use beonux_texts::Language;
+use gtk::gio;
 use gtk::prelude::*;
 
-/// Open it over the window of the app.
+/// The manual, which is a part of the program.
+const MANUAL: &str = include_str!("USER-MANUAL.md");
+
+/// Let the menu of this window open both.
+pub fn link(window: &gtk::ApplicationWindow, session: &Rc<Session>) {
+    for name in ["about", "guide"] {
+        let action = gio::SimpleAction::new(name, None);
+        let (over, session) = (window.downgrade(), Rc::clone(session));
+        action.connect_activate(move |_, _| {
+            over.upgrade().iter().for_each(|over| {
+                if name == "about" {
+                    open(over, &session.language);
+                } else {
+                    guide::open(over, &session.say("Clock User Guide"), MANUAL);
+                }
+            });
+        });
+        window.add_action(&action);
+    }
+}
+
+/// Open the window on the app over its own.
 pub fn open(over: &impl IsA<gtk::Window>, language: &Language) -> gtk::Window {
     let say = |text: &str| language.say(text);
     about::open(

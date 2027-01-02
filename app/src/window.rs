@@ -116,6 +116,13 @@ impl Clock {
             });
             self.app.add_action(&action);
         }
+        let (quit, own) = (gio::SimpleAction::new("quit", None), Rc::downgrade(self));
+        quit.connect_activate(move |_, _| {
+            // A card that rings stays. The program ends with its last window.
+            let window = own.upgrade().and_then(|own| own.window.borrow().clone());
+            window.iter().for_each(|own| own.window.close());
+        });
+        self.app.add_action(&quit);
     }
 
     fn link(self: &Rc<Self>) -> Link {
@@ -261,14 +268,7 @@ impl Window {
             });
             self.window.add_action(&action);
         }
-        let tell = gio::SimpleAction::new("about", None);
-        let own = Rc::downgrade(self);
-        tell.connect_activate(move |_, _| {
-            own.upgrade().iter().for_each(|own| {
-                about::open(&own.window, &own.session.language);
-            });
-        });
-        self.window.add_action(&tell);
+        about::link(&self.window, &self.session);
         let keys = gtk::EventControllerKey::new();
         let own = Rc::downgrade(self);
         keys.connect_key_pressed(move |_, key, _, state| {
@@ -288,6 +288,9 @@ impl Window {
             return self.command(key);
         }
         match (self.frame.page().as_str(), key) {
+            (_, Key::F1) => {
+                return WidgetExt::activate_action(&self.window, "win.guide", None).is_ok()
+            }
             ("stopwatch", Key::space) => self.watch.toggle(),
             ("stopwatch", Key::l | Key::L) => self.watch.mark(),
             ("alarms", Key::Escape) => return self.alarms.leave(),

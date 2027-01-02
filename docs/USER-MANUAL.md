@@ -54,6 +54,7 @@ Start it, take a lap, stop it, and set it back to zero. It goes on while the win
 | Enter | Sets the alarm or starts the timer, on a wheel or in the name |
 | Escape | Leaves the wheels, on Alarms |
 | Space, L | Start or stop, and take a lap, on Stopwatch |
+| F1 | This guide |
 | Ctrl+W, Ctrl+Q | Close the window |
 
 `beonux-clock-window --page=alarms` opens the window at a page: `world`, `alarms`, `timers` or `stopwatch`.

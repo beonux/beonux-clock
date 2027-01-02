@@ -47,3 +47,32 @@ pub fn tells_in_french() {
     about.close();
     over.destroy();
 }
+
+/// The guide is the manual itself. F1 and the menu open the same one.
+pub fn guides() {
+    let stage = Stage::new("guide");
+    let window = stage.usual("world");
+    let guide = || {
+        let windows = gtk::Window::list_toplevels().into_iter();
+        let mut windows = windows.filter_map(|window| window.downcast::<gtk::Window>().ok());
+        windows.find(|window| window.title().as_deref() == Some("Clock User Guide"))
+    };
+    assert!(guide().is_none());
+    assert!(crate::stage::key(
+        &window.window,
+        gtk::gdk::Key::F1,
+        gtk::gdk::ModifierType::empty()
+    ));
+    let open = guide().expect("F1 opens it");
+    assert!(says(&open, "Alarms") && says(&open, "Stopwatch"));
+    WidgetExt::activate_action(&window.window, "win.guide", None).unwrap();
+    assert_eq!(guide().as_ref(), Some(&open));
+    open.close();
+    assert!(guide().is_none());
+    window
+        .window
+        .application()
+        .unwrap()
+        .activate_action("quit", None);
+    assert!(!window.window.is_visible());
+}

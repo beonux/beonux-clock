@@ -4,10 +4,10 @@
 //! When the sun rises and sets.
 //!
 //! The equations are those of the solar calculator of the National Oceanic and
-//! Atmospheric Administration of the United States. They are right to about a
-//! minute between 72 degrees north and south.
+//! Atmospheric Administration of the United States, in their full form. A test
+//! holds them against a second method between 72 degrees north and south.
 
-use crate::day::{Date, SECONDS};
+use crate::day::SECONDS;
 
 /// A place on the earth, in degrees.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -33,53 +33,81 @@ pub enum Sun {
 /// horizon, with the light that the air bends.
 const HORIZON: f64 = 90.833;
 
-/// How many minutes a sundial is ahead, and how many radians north the sun
-/// stands, at `turn` radians after the start of the year.
-fn position(turn: f64) -> (f64, f64) {
-    let ahead = 229.18
-        * (0.000_075 + 0.001_868 * turn.cos()
-            - 0.032_077 * turn.sin()
-            - 0.014_615 * (2.0 * turn).cos()
-            - 0.040_849 * (2.0 * turn).sin());
-    let north = 0.006_918 - 0.399_912 * turn.cos() + 0.070_257 * turn.sin()
-        - 0.006_758 * (2.0 * turn).cos()
-        + 0.000_907 * (2.0 * turn).sin()
-        - 0.002_697 * (3.0 * turn).cos()
-        + 0.001_48 * (3.0 * turn).sin();
-    (ahead, north)
+/// Midnight of 1 January 1970, in days after noon of 1 January 2000, from which the equations count.
+const START: f64 = -10_957.5;
+
+/// What the earth's way around the sun gives at one moment.
+struct Position {
+    /// How much a sundial is ahead, as a part of a day.
+    ahead: f64,
+    /// How many radians north of the equator the sun stands.
+    north: f64,
 }
 
-/// What the sun does at `place` on the day that has this number there.
-pub fn sun(place: Place, day: i64) -> Sun {
-    let year = Date::from_number(day).year;
-    let first = Date {
-        year,
-        month: 1,
-        day: 1,
+/// The position so many days after the start of 1970, in universal time.
+fn position(days: f64) -> Position {
+    let century = (days + START) / 36_525.0;
+    let mean = (280.466_46 + century * (36_000.769_83 + century * 0.000_303_2)).to_radians();
+    let turn = (357.529_11 + century * (35_999.050_29 - century * 0.000_153_7)).to_radians();
+    // The earth is faster where it is near to the sun.
+    let centre = turn.sin() * (1.914_602 - century * 0.004_817)
+        + (2.0 * turn).sin() * (0.019_993 - century * 0.000_101)
+        + (3.0 * turn).sin() * 0.000_289;
+    let moon = (125.04 - 1934.136 * century).to_radians();
+    let along = mean + (centre - 0.005_69 - 0.004_78 * moon.sin()).to_radians();
+    let tilt = (23.439_291 - century * 0.013_004 + 0.002_56 * moon.cos()).to_radians();
+    Position {
+        ahead: ahead(mean, turn, tilt, 0.016_708_634 - century * 0.000_042_037),
+        north: (tilt.sin() * along.sin()).asin(),
     }
-    .number();
-    // Noon there, as a part of the day of universal time.
-    let noon = 0.5 - place.east / 360.0;
-    let turn = std::f64::consts::TAU / 365.0 * ((day - first) as f64 + noon - 0.5);
-    let (ahead, north) = position(turn);
+}
+
+/// How much a sundial is ahead. `round` says how far the way of the earth is from a circle.
+fn ahead(mean: f64, turn: f64, tilt: f64, round: f64) -> f64 {
+    let lean = (tilt / 2.0).tan().powi(2);
+    let angle = lean * (2.0 * mean).sin() - 2.0 * round * turn.sin()
+        + 4.0 * round * lean * turn.sin() * (2.0 * mean).cos()
+        - 0.5 * lean * lean * (4.0 * mean).sin()
+        - 1.25 * round * round * (2.0 * turn).sin();
+    angle / std::f64::consts::TAU
+}
+
+/// Noon at a place and half the length of its day, as parts of a day, or why there are none.
+fn half_a_day(place: Place, days: f64) -> Result<(f64, f64), Sun> {
+    let Position { ahead, north } = position(days);
     let latitude = place.north.to_radians();
     let height =
         (HORIZON.to_radians().cos() / north.cos() - latitude.sin() * north.tan()) / latitude.cos();
     if height >= 1.0 {
-        return Sun::Down;
+        Err(Sun::Down)
+    } else if height <= -1.0 {
+        Err(Sun::Up)
+    } else {
+        let noon = 0.5 - place.east / 360.0 - ahead;
+        Ok((noon, height.acos() / std::f64::consts::TAU))
     }
-    if height <= -1.0 {
-        return Sun::Up;
-    }
-    let noon = noon - ahead / 1440.0;
-    let half = height.acos() / std::f64::consts::TAU;
-    let moment = |part: f64| day * SECONDS + (part * SECONDS as f64).round() as i64;
-    Sun::Rises(moment(noon - half), moment(noon + half))
+}
+
+/// What the sun does at `place` on the day that has this number there.
+pub fn sun(place: Place, day: i64) -> Sun {
+    let start = day as f64;
+    let (noon, half) = match half_a_day(place, start + 0.5 - place.east / 360.0) {
+        Ok(found) => found,
+        Err(sun) => return sun,
+    };
+    // The sun moves on between noon and its rise, so both are found once more at their own moment.
+    let moment = |side: f64| {
+        let part = half_a_day(place, start + noon + side * half)
+            .map_or(noon + side * half, |(noon, half)| noon + side * half);
+        day * SECONDS + (part * SECONDS as f64).round() as i64
+    };
+    Sun::Rises(moment(-1.0), moment(1.0))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::day::Date;
 
     /// Minutes after midnight of universal time.
     fn minutes(place: (f64, f64), day: (i64, i64, i64)) -> Option<(i64, i64)> {
@@ -168,6 +196,74 @@ mod tests {
                     if let Sun::Rises(rise, set) = sun(place, day) {
                         assert!(rise < set && set - rise < SECONDS, "{place:?} {day}");
                     }
+                }
+            }
+        }
+    }
+
+    /// The short method of the Astronomical Almanac, which has other numbers and gives a
+    /// hundredth of a degree: the sundial as a part of a day, and the radians north.
+    fn almanac(days: f64) -> (f64, f64) {
+        let days = days + START;
+        let mean = 280.460 + 0.985_647_4 * days;
+        let turn = (357.528 + 0.985_600_3 * days).to_radians();
+        let along = (mean + 1.915 * turn.sin() + 0.020 * (2.0 * turn).sin()).to_radians();
+        let tilt = (23.439 - 0.000_000_4 * days).to_radians();
+        let right = (tilt.cos() * along.sin()).atan2(along.cos()).to_degrees();
+        let ahead = (mean - right + 180.0).rem_euclid(360.0) - 180.0;
+        (ahead / 360.0, (tilt.sin() * along.sin()).asin())
+    }
+
+    /// The rise and the set by that method, in seconds. Each is found again until it stands still.
+    fn by_the_almanac(north: f64, day: i64) -> Option<[f64; 2]> {
+        let at = |days: f64, side: f64| {
+            let (ahead, sun) = almanac(days);
+            let place = north.to_radians();
+            let height =
+                (HORIZON.to_radians().cos() - place.sin() * sun.sin()) / (place.cos() * sun.cos());
+            (height.abs() < 1.0).then(|| 0.5 - ahead + side * height.acos() / std::f64::consts::TAU)
+        };
+        let mut both = [-1.0, 1.0].map(|side| at(day as f64 + 0.5, side));
+        for _ in 0..8 {
+            for (moment, side) in both.iter_mut().zip([-1.0, 1.0]) {
+                *moment = moment.and_then(|part| at(day as f64 + part, side).or(Some(part)));
+            }
+        }
+        Some(both.map(|part| (day as f64 + part.unwrap_or(f64::NAN)) * SECONDS as f64))
+            .filter(|both| both.iter().all(|moment| moment.is_finite()))
+    }
+
+    /// On a day when the sun only touches the horizon, a hundredth of a degree is more than a
+    /// minute. So the limit is wider beyond the polar circle, and the circle itself is left out.
+    #[test]
+    fn a_second_method_finds_the_same_minute_up_to_72_degrees() {
+        for (north, limit) in [
+            (0.0, 15.0),
+            (35.0, 15.0),
+            (51.5, 15.0),
+            (60.0, 15.0),
+            (65.0, 15.0),
+            (68.0, 90.0),
+            (70.0, 90.0),
+            (72.0, 90.0),
+        ] {
+            // Every second day of 2026 to 2030, in the north and in the south.
+            for (north, day) in (20_454..22_280)
+                .step_by(2)
+                .flat_map(|day| [(north, day), (-north, day)])
+            {
+                let place = Place { north, east: 0.0 };
+                match (sun(place, day), by_the_almanac(north, day)) {
+                    (Sun::Rises(rise, set), Some([first, second])) => assert!(
+                        (rise as f64 - first).abs() < limit && (set as f64 - second).abs() < limit,
+                        "{north} {day}: {} {}",
+                        rise as f64 - first,
+                        set as f64 - second
+                    ),
+                    (found, other) => assert!(
+                        !matches!(found, Sun::Rises(..)) && other.is_none(),
+                        "{north} {day}: {found:?} {other:?}"
+                    ),
                 }
             }
         }
