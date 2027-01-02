@@ -102,7 +102,7 @@ Any key gives you 9 minutes more. Escape stops it. = N’importe quelle touche d
 Escape stops it. = Échap l’arrête.
 Alarm = Alarme
 The time is up = C’est l’heure
-It could not ring: the computer was off or asleep. = Elle n’a pas pu sonner : l’ordinateur était éteint ou en veille.
+It could not ring: the computer was off or asleep. = Elle n’a pas pu sonner : l’ordinateur était éteint ou en veille.
 # Cities whose French name is another one.
 Addis Ababa = Addis-Abeba
 Algiers = Alger
