@@ -64,7 +64,7 @@ pub fn tour() {
     shoot(&offers().unwrap(), "offers");
     window.world.field.set_text("");
     window.go("alarms");
-    press(&window.alarms.all, "Change");
+    press(&window.alarms.all, "Get up, Monday to Friday");
     shoot(&window.window, "alarms-change");
     // At noon on Friday the alarm of the morning is over, and the timers are too.
     stage.pass(22 * 3600 + 48 * 60);
@@ -289,7 +289,7 @@ pub fn finger() {
         assert!(count > 45, "{count}");
     }
     let window = stage.usual("alarms");
-    press(&window.alarms.all, "Change");
+    press(&window.alarms.all, "Get up, Monday to Friday");
     let openers = super::stage::all::<gtk::MenuButton>(&window.alarms.all, "Bell");
     openers[0].popup();
     let list = openers[0].popover().unwrap();

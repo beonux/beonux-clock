@@ -10,7 +10,6 @@ use std::time::Duration;
 use beonux_clock::book::Ring;
 use beonux_clock::timer::{sort, State};
 use beonux_look::style::room;
-use gtk::gdk::{Key, ModifierType};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
@@ -25,6 +24,8 @@ use crate::page::Link;
 use crate::parts::has_large_letters;
 use crate::session::{Session, Setup};
 use crate::sound::Sound;
+
+mod keys;
 
 /// The rules of this window, behind those that all apps share.
 pub const STYLE: &str = include_str!("style.css");
@@ -83,6 +84,7 @@ pub struct Window {
     /// The page with the stopwatch.
     pub watch: Rc<Stopwatch>,
     session: Rc<Session>,
+    link: Link,
     minute: Cell<i64>,
     /// The least width in which the ways stand beside the page.
     wide: Cell<i32>,
@@ -220,7 +222,8 @@ impl Window {
             world: World::new(link.clone()),
             alarms: Alarms::new(link.clone()),
             timers: Timers::new(link.clone()),
-            watch: Stopwatch::new(link),
+            watch: Stopwatch::new(link.clone()),
+            link,
             session,
             minute: Cell::default(),
             wide: Cell::default(),
@@ -268,6 +271,9 @@ impl Window {
             });
             self.window.add_action(&action);
         }
+        let (undo, own) = (gio::SimpleAction::new("undo", None), Rc::downgrade(self));
+        undo.connect_activate(move |_, _| own.upgrade().iter().for_each(|own| own.undo()));
+        self.window.add_action(&undo);
         about::link(&self.window, &self.session);
         let keys = gtk::EventControllerKey::new();
         let own = Rc::downgrade(self);
@@ -282,81 +288,19 @@ impl Window {
         self.window.add_controller(keys);
     }
 
-    /// The keys that no field and no button took.
-    fn press(&self, key: Key, state: ModifierType) -> bool {
-        if state.contains(ModifierType::CONTROL_MASK) {
-            return self.command(key);
-        }
-        match (self.frame.page().as_str(), key) {
-            (_, Key::F1) => {
-                return WidgetExt::activate_action(&self.window, "win.guide", None).is_ok()
-            }
-            ("stopwatch", Key::space) => self.watch.toggle(),
-            ("stopwatch", Key::l | Key::L) => self.watch.mark(),
-            ("alarms", Key::Escape) => return self.alarms.leave(),
-            (page, Key::Return | Key::KP_Enter) => return self.finish(page),
-            (page, _) => return self.type_on(page, key),
-        }
-        true
-    }
-
-    /// The keys that work on every page.
-    fn command(&self, key: Key) -> bool {
-        let pages = [Key::_1, Key::_2, Key::_3, Key::_4];
-        if let Some(at) = pages.iter().position(|page| *page == key) {
-            self.go(WAYS[at].0);
-            return true;
-        }
-        match key {
-            Key::n => self.begin("alarms"),
-            Key::t => self.begin("timers"),
-            Key::w | Key::q => self.window.close(),
-            _ => return false,
-        }
-        true
-    }
-
-    /// Return on a wheel does what the main button does.
-    fn finish(&self, page: &str) -> bool {
-        let maker = if page == "alarms" {
-            &self.alarms.maker
-        } else {
-            &self.timers.maker
-        };
-        let is_turning = maker.is_turning();
-        if is_turning {
-            maker.finish();
-        }
-        is_turning
-    }
-
-    /// Whoever begins to type needs no click first: a letter goes to the field for a city, and a
-    /// digit to the wheels. Neither takes the keys by itself: on a tablet a field would open the
-    /// keyboard on the screen each time.
-    fn type_on(&self, page: &str, key: Key) -> bool {
-        let Some(sign) = key.to_unicode().filter(|sign| sign.is_alphanumeric()) else {
-            return false;
-        };
-        match (page, sign.to_digit(10)) {
-            ("world", _) => {
-                let field = &self.world.field;
-                field.grab_focus();
-                field.set_text(&sign.to_string());
-                field.set_position(-1);
-            }
-            ("alarms", Some(digit)) => self.alarms.enter(digit),
-            ("timers", Some(digit)) => self.timers.maker.enter(1, digit),
-            _ => return false,
-        }
-        true
-    }
-
     /// Show this page. An unknown one changes nothing.
     pub fn go(&self, page: &str) {
         if WAYS.iter().any(|way| way.0 == page) {
+            // Whoever goes on does not want it back.
+            self.session.let_go();
             self.frame.go(page);
             self.show();
         }
+    }
+
+    /// Bring back what was taken away last.
+    fn undo(&self) {
+        (self.link.after)(self.session.undo());
     }
 
     /// Open a page at its wheels.
@@ -365,7 +309,7 @@ impl Window {
         if page == "alarms" {
             self.alarms.begin(None);
         } else {
-            self.timers.maker.wheels[1].grab_focus();
+            self.timers.open();
         }
     }
 
@@ -446,6 +390,8 @@ impl Window {
         self.frame
             .tell(first.map(|timer| left(timer, now)).as_deref());
         self.frame.trouble.set_visible(self.session.has_failed());
+        let gone = self.session.gone().map(|what| self.session.say(what));
+        self.frame.offer(gone.as_deref());
     }
 }
 

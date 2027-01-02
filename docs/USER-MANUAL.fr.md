@@ -18,18 +18,19 @@ Au-dessous, vous pouvez donner un nom, un son et les jours où l’alarme se ré
 
 Le clavier va plus vite : tapez `730` et appuyez sur Entrée. Quand une roue a tous ses chiffres, la suivante prend le relais.
 
-La prochaine alarme est en haut, avec le temps qui reste. Appuyez sur une alarme pour la modifier ou la supprimer. Son interrupteur la désactive sans la supprimer.
+La prochaine alarme indique le temps qui reste. Appuyez sur une alarme pour la modifier ou la supprimer. Son interrupteur la désactive sans la supprimer. « Annuler » rétablit ce que vous venez de supprimer.
 
 Quand elle sonne, Échap l’arrête. Presque toutes les autres touches donnent 9 minutes de plus. Une main endormie ne peut donc pas l’arrêter par erreur.
 
 - **La fenêtre peut être fermée.** L’alarme sonne quand même, tant que votre session est ouverte.
 - **Après un redémarrage,** les alarmes sonnent dès que vous avez ouvert votre session.
-- **Un ordinateur en veille n’est pas réveillé.** La page le rappelle sous vos alarmes. Une alarme en retard de plus de 15 minutes ne sonne pas. Horloge signale qu’elle a été manquée.
+- **L’ordinateur reste actif.** Sur Beonux, il ne se met pas en veille de lui-même avant une alarme ou un minuteur. L’écran s’éteint quand même. Sur batterie, la consommation augmente.
+- **Un ordinateur en veille n’est pas réveillé.** Fermer l’ordinateur, choisir Veille ou l’éteindre empêche une alarme de sonner. Une alarme en retard de plus de 15 minutes ne sonne pas. Horloge signale qu’elle a été manquée.
 - **Au changement d’heure,** une alarme placée dans l’heure qui revient deux fois sonne la première fois. Si son heure est sautée, elle sonne plus tard, du même décalage que l’horloge.
 
 ## Minuteurs
 
-Réglez les roues sur les heures, les minutes et les secondes, puis appuyez sur le bouton rond. Le nom et le son sont facultatifs. Les chiffres que vous tapez vont d’abord aux minutes, puis aux secondes. La croix remet les roues sur cinq minutes.
+Réglez les roues sur les heures, les minutes et les secondes, puis appuyez sur le bouton rond. Quand un minuteur tourne, le plus ouvre les roues pour un autre. Le nom et le son sont facultatifs. Les chiffres que vous tapez vont d’abord aux minutes, puis aux secondes. La croix remet les roues sur cinq minutes.
 
 Plusieurs minuteurs peuvent tourner en même temps, chacun jusqu’à 24 heures. Ils sont en haut, avec un anneau qui montre le temps restant. Le bouton dans l’anneau met un minuteur en pause, puis le relance. Appuyez sur sa ligne pour ajouter une minute ou pour le terminer.
 
@@ -52,7 +53,8 @@ Démarrez-le, prenez un tour, arrêtez-le, puis réinitialisez-le. Il continue q
 | Un chiffre | Tourne les roues, dans Alarmes et Minuteurs |
 | Haut, Bas | Tourner une roue d’un cran |
 | Entrée | Règle l’alarme ou démarre le minuteur, sur une roue ou dans le nom |
-| Échap | Quitte les roues, dans Alarmes |
+| Échap | Quitte les roues, dans Alarmes et Minuteurs |
+| Ctrl+Z | Rétablit ce qui a été supprimé en dernier |
 | Espace, L | Démarrer ou arrêter, et prendre un tour, dans Chronomètre |
 | F1 | Ce guide |
 | Ctrl+W, Ctrl+Q | Fermer la fenêtre |

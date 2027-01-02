@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Alarms. The next one stands at the top, so a wrong day is seen the evening before.
+//! Alarms. The next one says how long it is until it rings, so a wrong day is seen the evening before.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -9,17 +9,21 @@ use std::rc::Rc;
 use beonux_clock::alarm::{first, Alarm, Days};
 use beonux_clock::book::SOUND;
 use beonux_clock::status::clock;
-use beonux_clock::zone::Zone;
-use beonux_look::button::{round, words, Weight};
-use beonux_look::row::part;
+use beonux_look::button::{words, Weight};
 use gtk::accessible::Property;
 use gtk::prelude::*;
 use gtk::Orientation;
 
 use super::{Link, Quiet};
 use crate::maker::Maker;
-use crate::parts::{clear, entry, head, note, page, Entry};
+use crate::parts::{clear, entry, head, line, note, page, plus, Entry};
 use crate::say;
+
+/// What a person has to know about a ring that may not come. Beonux stays awake for an alarm.
+const AWAKE: &str =
+    "The computer stays awake for alarms, but closing the lid or turning it off silences them.";
+/// Other desktops may go to sleep.
+const ASLEEP: &str = "Alarms ring only while you are signed in and the computer is awake.";
 
 /// What a button does with the page.
 type Deed = fn(&Rc<Alarms>);
@@ -42,9 +46,10 @@ pub struct Alarms {
     /// Sets a new alarm, or changes one.
     pub maker: Rc<Maker>,
     link: Link,
-    next: Entry,
-    change: gtk::Button,
-    others: gtk::Label,
+    title: gtk::Label,
+    /// What stands there while there is no alarm.
+    empty: gtk::Box,
+    first: gtk::Button,
     /// All that is not the wheels.
     list: gtk::Box,
     rows: gtk::Box,
@@ -60,33 +65,42 @@ fn wheels(minute: u16) -> [u32; 2] {
     [u32::from(minute) / 60, u32::from(minute) % 60]
 }
 
+/// The page without an alarm: what is missing, and the way to one.
+fn empty(nothing: &str, new: &str) -> (gtk::Box, gtk::Button) {
+    let all = gtk::Box::builder()
+        .orientation(Orientation::Vertical)
+        .halign(gtk::Align::Center)
+        .css_classes(["empty"])
+        .build();
+    let (title, first) = (line("title"), words(new, Weight::Main));
+    title.set_label(nothing);
+    title.set_halign(gtk::Align::Center);
+    first.set_halign(gtk::Align::Center);
+    all.append(&title);
+    all.append(&first);
+    (all, first)
+}
+
 impl Alarms {
     /// Nothing is shown yet.
     #[must_use]
     pub fn new(link: Link) -> Rc<Self> {
         let say = |text: &str| link.session.say(text);
-        let head = head(&say("Alarms"));
-        let plus = round("list-add-symbolic", &say("New alarm"));
+        let (head, title) = head(&say("Alarms"));
+        let plus = plus(&say("New alarm"));
         head.append(&plus);
         let parts = [(24, "", "Hours"), (60, "", "Minutes")];
         let maker = Maker::new(&link, &parts, ("emblem-ok-symbolic", "Done"));
         maker.all.set_visible(false);
-        let (next, change) = (entry(), words(&say("Change"), Weight::Plain));
-        let first = gtk::Box::builder().spacing(13).css_classes(["row"]).build();
-        first.append(&next.all);
-        first.append(&change);
-        let after = note(&say(
-            "Alarms ring only while you are signed in and the computer is awake.",
-        ));
-        let (others, rows) = (
-            part(&say("All alarms")),
-            gtk::Box::new(Orientation::Vertical, 0),
-        );
+        let (empty, first) = empty(&say("No alarm"), &say("New alarm"));
+        let is_beonux = !link.session.setup.has_buttons;
+        let truth = say(if is_beonux { AWAKE } else { ASLEEP });
+        let after = note(&truth);
+        maker.hint.set_label(&truth);
+        let rows = gtk::Box::new(Orientation::Vertical, 0);
         let below = gtk::Box::new(Orientation::Vertical, 0);
         let list = gtk::Box::new(Orientation::Vertical, 0);
-        list.append(&part(&say("Next alarm")));
-        list.append(&first);
-        list.append(&others);
+        list.append(&empty);
         list.append(&rows);
         list.append(&after);
         below.append(&maker.all);
@@ -96,9 +110,9 @@ impl Alarms {
             plus,
             maker,
             link,
-            next,
-            change,
-            others,
+            title,
+            empty,
+            first,
             list,
             rows,
             after,
@@ -113,7 +127,7 @@ impl Alarms {
     fn listen(self: &Rc<Self>) {
         let deeds: [(&gtk::Button, Deed); 5] = [
             (&self.plus, |own| own.begin(None)),
-            (&self.change, |own| own.begin(own.first())),
+            (&self.first, |own| own.begin(None)),
             (&self.maker.deck.left, |own| own.open_the_wheels(false)),
             (&self.maker.deck.right, |own| own.finish()),
             (&self.maker.remove, |own| own.remove()),
@@ -124,18 +138,17 @@ impl Alarms {
         }
     }
 
-    /// The number of the alarm that rings first.
-    fn first(&self) -> Option<u32> {
-        let session = &self.link.session;
-        let (now, home) = (session.now().div_euclid(1000), session.home().1);
-        first(&session.book().alarms, now, &home).map(|(_, alarm)| alarm.id)
-    }
-
     /// Either the wheels or the list. One thing at a time is easier to read.
     fn open_the_wheels(&self, is_open: bool) {
         self.maker.all.set_visible(is_open);
         self.list.set_visible(!is_open);
         self.plus.set_visible(!is_open);
+        let title = match (is_open, self.open.get()) {
+            (false, _) => "Alarms",
+            (true, None) => "New alarm",
+            (true, Some(_)) => "Change alarm",
+        };
+        self.title.set_label(&self.link.session.say(title));
     }
 
     /// Go back to the list. Says whether the wheels were there.
@@ -197,7 +210,7 @@ impl Alarms {
     fn remove(&self) {
         self.open_the_wheels(false);
         let id = self.open.take().unwrap_or_default();
-        self.link.change(|book, _| book.remove(id));
+        self.link.take_away("Alarm removed", |book| book.remove(id));
     }
 
     /// Show every alarm, the earliest of the day first.
@@ -206,14 +219,16 @@ impl Alarms {
         let (now, home) = (session.now().div_euclid(1000), session.home().1);
         let mut alarms = session.book().alarms;
         alarms.sort_by_key(|alarm| (alarm.minute, alarm.id));
-        self.show_the_next(&alarms, now, &home);
-        self.after.set_visible(!alarms.is_empty());
-        self.others.set_visible(!alarms.is_empty());
+        self.empty.set_visible(alarms.is_empty());
         self.list(&alarms);
+        self.after.set_visible(!alarms.is_empty());
+        let next = first(&alarms, now, &home).map(|(at, alarm)| (alarm.id, say::next(at, now)));
         let rows = self.shown.borrow();
         self.quiet.during(|| {
             for (row, alarm) in rows.iter().zip(&alarms) {
-                self.fill(row, alarm, now, &home);
+                let soon = next.as_ref().filter(|(id, _)| *id == alarm.id);
+                let days = say::days(alarm, now, &home, &session.language);
+                self.fill(row, alarm, &days, soon.map(|(_, text)| session.say(text)));
             }
         });
     }
@@ -229,33 +244,23 @@ impl Alarms {
         }
     }
 
-    fn show_the_next(&self, alarms: &[Alarm], now: i64, home: &Zone) {
-        let session = &self.link.session;
-        let next = first(alarms, now, home);
-        let text = next.as_ref().map(|(at, _)| clock(home.local(*at).1));
-        self.next
-            .time
-            .set_label(&text.unwrap_or_else(|| session.say("No alarm")));
-        self.next
-            .note
-            .set_label(&session.say(&say::next(next.as_ref().map(|next| next.0), now)));
-        self.next.set_quiet(next.is_none());
-        self.change.set_visible(next.is_some());
-    }
-
-    fn fill(&self, row: &Row, alarm: &Alarm, now: i64, home: &Zone) {
-        let days = say::days(alarm, now, home, &self.link.session.language);
+    /// The next one also says how soon it rings.
+    fn fill(&self, row: &Row, alarm: &Alarm, days: &str, soon: Option<String>) {
         let time = clock(i64::from(alarm.minute) * 60);
         let name = if alarm.name.is_empty() {
-            days
+            days.to_owned()
         } else {
-            say::after(&alarm.name, &days, &self.link.session.language)
+            say::after(&alarm.name, days, &self.link.session.language)
         };
+        let soon = soon.unwrap_or_default();
+        row.entry.soon.set_label(&soon);
+        row.entry.soon.set_visible(!soon.is_empty());
         row.entry.time.set_label(&time);
         row.entry.note.set_label(&name);
         row.entry.set_quiet(!alarm.on);
         let all = format!("{time}, {name}");
-        row.entry.press.update_property(&[Property::Label(&all)]);
+        let spoken = format!("{all}. {soon}");
+        row.entry.press.update_property(&[Property::Label(&spoken)]);
         row.switch.update_property(&[Property::Label(&all)]);
         row.switch.set_active(alarm.on);
     }

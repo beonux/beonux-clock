@@ -92,7 +92,7 @@ impl World {
     #[must_use]
     pub fn new(link: Link) -> Rc<Self> {
         let say = |text: &str| link.session.say(text);
-        let head = head(&say("World"));
+        let (head, _) = head(&say("World"));
         let field = field::search(&say("Find a city"));
         field.set_width_request(233);
         head.append(&field);
@@ -293,7 +293,9 @@ impl World {
         });
         let (link, zone) = (self.link.clone(), zone.to_owned());
         remove.connect_clicked(move |_| {
-            link.change(|book, _| book.cities.retain(|city| *city != zone));
+            link.take_away("City removed", |book| {
+                book.cities.retain(|city| *city != zone);
+            });
         });
         all.append(&press);
         all.append(&remove);

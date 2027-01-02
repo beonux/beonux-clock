@@ -149,11 +149,8 @@ fn several(days: Days, language: &Language) -> String {
 
 /// How long it is until the next alarm rings, at the second `next`.
 #[must_use]
-pub fn next(next: Option<i64>, now: i64) -> String {
-    next.map_or_else(
-        || "Press + to set one.".into(),
-        |next| format!("Rings in {}", span(next - now + 59)),
-    )
+pub fn next(next: i64, now: i64) -> String {
+    format!("Rings in {}", span(next - now + 59))
 }
 
 #[cfg(test)]

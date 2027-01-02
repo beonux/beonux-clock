@@ -4,15 +4,14 @@
 .upper { padding: 8px 8px 0; }
 .head { padding: 21px 21px 13px; }
 .narrow .head { padding: 5px 21px 13px; }
-/* The plus is bare, and its arms end where the lists below it end. */
-.head > button.round { margin: 0 -13px 0 0; }
 .display { font-family: "Beonux Display", "Beonux Sans"; font-size: 29px; font-weight: 700; }
 .below { padding: 0 21px 21px; }
 /* What goes on below the edge fades away there, so that nobody takes the cut for the end. */
 scrolledwindow > undershoot.bottom { background-image: linear-gradient(to top, var(--bx-page), alpha(var(--bx-page), 0)); background-size: 100% 13px; background-position: bottom; background-repeat: no-repeat; }
 .note { color: var(--bx-quiet); font-size: 13px; }
 .below > .note { margin: 0 0 8px; }
-.below > .note:last-child { margin: 5px 0 0; }
+.below > box > .note:last-child { margin: 8px 0 0; }
+.last { margin: 8px 0; }
 .below > box > .part:first-child { padding-top: 0; }
 .trouble { margin: 13px 21px 0; padding: 13px; border-radius: 8px; background: var(--bx-card); box-shadow: inset 0 0 0 1px var(--bx-edge); font-weight: 600; }
 
@@ -25,6 +24,7 @@ scrolledwindow > undershoot.bottom { background-image: linear-gradient(to top, v
 .large { font-family: "Beonux Display", "Beonux Sans"; font-size: 76px; font-weight: 300; line-height: 1; }
 .narrow .large.long, .slim .large { font-size: 47px; }
 /* A quarter of a small screen is as narrow as this. */
+.slim .head { padding: 5px 13px 13px; }
 .slim .below { padding: 0 13px 21px; }
 .slim .tabs { margin: 5px 8px 13px; border-radius: 21px; }
 /* The longest word would touch a round end. */
@@ -59,7 +59,12 @@ wheel:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }
 button.open { padding: 0; border: none; border-radius: 8px; background: none; box-shadow: none; color: inherit; font-weight: inherit; }
 button.open:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 2px; }
 .running { margin: 0 0 5px; }
-.lap-row { border-spacing: 13px 2px; min-height: 34px; padding: 0; border-top: 1px solid var(--bx-rim); }
+.soon { margin: 3px 0 0; }
+.empty { margin: 55px 0 0; border-spacing: 21px; }
+/* What was taken away can come back from here. */
+.gone { margin: 0 21px 13px; padding: 5px 8px 5px 13px; border-radius: 13px; background: var(--bx-card); box-shadow: inset 0 0 0 1px var(--bx-edge); }
+.slim .gone { margin: 0 13px 8px; }
+.lap-row { border-spacing: 13px 2px; padding: 8px 0; border-top: 1px solid var(--bx-rim); }
 .pace { color: var(--bx-accent); font-weight: 600; }
 
 /* The card that rings. Its buttons are large, for a hand that is still asleep. */

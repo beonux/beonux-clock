@@ -7,6 +7,7 @@
 use gtk::prelude::*;
 use gtk::Orientation;
 
+use beonux_look::button::{words, Weight};
 use beonux_look::menu::{self, Line};
 use beonux_look::way::{self, Way};
 use beonux_texts::Language;
@@ -42,6 +43,9 @@ pub struct Frame {
     pub ruler: gtk::DrawingArea,
     /// Tells that something could not be kept.
     pub trouble: gtk::Label,
+    /// Says what was taken away, and brings it back.
+    pub gone: gtk::Box,
+    what: gtk::Label,
     base: gtk::Box,
     side: gtk::Box,
     tabs: gtk::Grid,
@@ -116,6 +120,26 @@ fn trouble(language: &Language) -> gtk::Label {
     trouble
 }
 
+/// What was taken away, and the way back. A screen reader says it by itself.
+fn gone(language: &Language) -> (gtk::Box, gtk::Label) {
+    let what = gtk::Label::builder()
+        .xalign(0.0)
+        .wrap(true)
+        .hexpand(true)
+        .accessible_role(gtk::AccessibleRole::Status)
+        .build();
+    let undo = words(&language.say("Undo"), Weight::Plain);
+    undo.set_action_name(Some("win.undo"));
+    let gone = gtk::Box::builder()
+        .spacing(13)
+        .css_classes(["gone"])
+        .visible(false)
+        .build();
+    gone.append(&what);
+    gone.append(&undo);
+    (gone, what)
+}
+
 /// Without this no window could get narrower than what stands beside each other in it, and it
 /// would never hear that it is narrow.
 fn room(base: &gtk::Box) -> gtk::ScrolledWindow {
@@ -149,10 +173,12 @@ impl Frame {
         upper.append(&menu(language));
         let top = gtk::WindowHandle::builder().child(&upper).build();
         let trouble = trouble(language);
+        let (gone, what) = gone(language);
         let right = gtk::Box::new(Orientation::Vertical, 0);
         right.append(&top);
         right.append(&trouble);
         right.append(&pages);
+        right.append(&gone);
         right.append(&tabs);
         let base = gtk::Box::new(Orientation::Horizontal, 0);
         base.append(&side);
@@ -170,6 +196,8 @@ impl Frame {
             ways: [buttons(beside), buttons(below)],
             ruler,
             trouble,
+            gone,
+            what,
             base,
             side,
             tabs,
@@ -228,6 +256,12 @@ impl Frame {
             self.tabs.remove(way);
             self.tabs.attach(way, at % row, at / row, 1, 1);
         }
+    }
+
+    /// Offer to bring this back.
+    pub fn offer(&self, gone: Option<&str>) {
+        self.what.set_label(gone.unwrap_or_default());
+        self.gone.set_visible(gone.is_some());
     }
 
     /// The time that is left stands beside Timers, but not while that page is open.

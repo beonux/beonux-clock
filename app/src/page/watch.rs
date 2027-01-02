@@ -77,11 +77,15 @@ impl Stopwatch {
     #[must_use]
     pub fn new(link: Link) -> Rc<Self> {
         let session = Rc::clone(&link.session);
-        let head = head(&session.say("Stopwatch"));
+        let (head, _) = head(&session.say("Stopwatch"));
         let time = line("large");
         time.set_halign(gtk::Align::Center);
         time.set_ellipsize(gtk::pango::EllipsizeMode::None);
         let (lap, start) = (large_word(false), large_word(true));
+        // One long word would make one of them round and the other not.
+        let pair = gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
+        pair.add_widget(&lap);
+        pair.add_widget(&start);
         let deck = Deck::new(lap.clone(), &time, start.clone());
         let (below, rows) = (
             gtk::Box::new(Orientation::Vertical, 0),

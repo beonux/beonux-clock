@@ -61,7 +61,7 @@ pub fn setup(folder: &Path, locale: &str, now: &Rc<Cell<i64>>, plans: &Rc<Cell<u
         locale: locale.to_owned(),
         player: vec!["/bin/sh".into(), "-c".into(), script],
         folder: folder.join("sounds"),
-        plan: Rc::new(move || count.set(count.get() + 1)),
+        plan: Rc::new(move |_| count.set(count.get() + 1)),
         has_buttons: false,
     }
 }

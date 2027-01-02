@@ -17,7 +17,7 @@ use gtk::Orientation;
 
 use crate::deck::Deck;
 use crate::page::Link;
-use crate::parts::{large, line};
+use crate::parts::{large, line, note};
 use crate::say;
 use crate::wheel::Wheel;
 
@@ -41,6 +41,8 @@ pub struct Maker {
     pub days: Vec<gtk::ToggleButton>,
     /// Takes away what is being changed.
     pub remove: gtk::Button,
+    /// What a person has to know about it.
+    pub hint: gtk::Label,
     ring: gtk::Grid,
     repeat: gtk::Box,
     last: gtk::Box,
@@ -122,7 +124,7 @@ impl Maker {
         let leave = large("window-close-symbolic", &say("Cancel"), false);
         let right = large(done.0, &say(done.1), true);
         let deck = Deck::new(leave, &wheels(&made), right);
-        let name = field::field(&say("None"), &say("Name"));
+        let name = field::field("", &say("Name"));
         name.set_width_request(233);
         let names = NAMES.map(say);
         let hear = Rc::clone(&link.hear);
@@ -130,7 +132,16 @@ impl Maker {
         let (ring, days) = days(link);
         let repeat = row::line(&say("Repeat"), &ring);
         let remove = words(&say("Remove"), Weight::Danger);
-        let last = row::line("", &remove);
+        let (last, hint) = (
+            gtk::Box::builder()
+                .spacing(13)
+                .css_classes(["last"])
+                .build(),
+            note(""),
+        );
+        hint.set_hexpand(true);
+        last.append(&hint);
+        last.append(&remove);
         let sheet = row::sheet();
         sheet.append(&row::line(&say("Name"), &name));
         sheet.append(&row::line(&say("Sound"), &sounds.button));
@@ -150,6 +161,7 @@ impl Maker {
             sounds,
             days,
             remove,
+            hint,
             ring,
             repeat,
             last,
@@ -164,12 +176,12 @@ impl Maker {
     /// Without what only an alarm has: days, and an end.
     pub fn hide_the_days(&self) {
         self.repeat.set_visible(false);
-        self.allow_the_end(false);
+        self.last.set_visible(false);
     }
 
     /// Whether there is something to take away.
     pub fn allow_the_end(&self, is_there: bool) {
-        self.last.set_visible(is_there);
+        self.remove.set_visible(is_there);
     }
 
     /// Where the window is narrow, the buttons stand below the wheels and the days below their

@@ -30,8 +30,8 @@ pub struct Setup {
     pub player: Vec<String>,
     /// The folder of the session, for the files with the sounds.
     pub folder: PathBuf,
-    /// Asks somebody to ring while no window is open.
-    pub plan: Rc<dyn Fn()>,
+    /// Asks somebody to ring while no window is open. It hears whether something rings now.
+    pub plan: Rc<dyn Fn(bool)>,
     /// The desktop draws no buttons to close a window, so the window has its own.
     pub has_buttons: bool,
 }
@@ -59,6 +59,8 @@ pub struct Session {
     /// The book could not be read, so nothing may be written over it.
     is_locked: bool,
     has_failed: Cell<bool>,
+    /// The book before something was taken away, and what that was.
+    gone: RefCell<Option<(Book, &'static str)>>,
 }
 
 impl Session {
@@ -74,6 +76,7 @@ impl Session {
             is_locked: read.is_err(),
             has_failed: Cell::new(read.is_err()),
             book: RefCell::new(read.unwrap_or_default()),
+            gone: RefCell::default(),
             setup,
         };
         session.arrive();
@@ -132,6 +135,37 @@ impl Session {
     /// Change the book, and keep it. What was to ring in the meantime comes back, so that a
     /// change never hides an alarm.
     pub fn change(&self, how: impl FnOnce(&mut Book, i64)) -> Vec<Ring> {
+        self.let_go();
+        self.renew(how)
+    }
+
+    /// Take something away. Until the next change it can come back, and `what` says what it was.
+    pub fn take_away(&self, what: &'static str, how: impl FnOnce(&mut Book)) -> Vec<Ring> {
+        let before = self.book();
+        let rings = self.change(|book, _| how(book));
+        self.gone.replace(Some((before, what)));
+        rings
+    }
+
+    /// Put back what was taken away last.
+    pub fn undo(&self) -> Vec<Ring> {
+        let gone = self.gone.take();
+        gone.map(|(before, _)| self.change(|book, _| book.put_back(&before)))
+            .unwrap_or_default()
+    }
+
+    /// What can come back.
+    #[must_use]
+    pub fn gone(&self) -> Option<&'static str> {
+        self.gone.borrow().as_ref().map(|gone| gone.1)
+    }
+
+    /// Nobody wants it back.
+    pub fn let_go(&self) {
+        self.gone.take();
+    }
+
+    fn renew(&self, how: impl FnOnce(&mut Book, i64)) -> Vec<Ring> {
         let now = self.now();
         let mut book = self.book();
         let rings = book.wake(now, &self.home.borrow().1);
@@ -141,7 +175,7 @@ impl Session {
         self.book.replace(book);
         self.cities
             .replace(self.setup.places.cities(&self.book.borrow()));
-        (self.setup.plan)();
+        (self.setup.plan)(!rings.is_empty());
         rings
     }
 
@@ -151,7 +185,7 @@ impl Session {
         if rings.is_empty() {
             return rings;
         }
-        self.change(|_, _| {})
+        self.renew(|_, _| {})
     }
 
     /// How long nothing that is shown changes by itself, in milliseconds. A person who looks at
@@ -190,7 +224,7 @@ mod tests {
     }
 
     /// Texts that are put together, or chosen from several.
-    const MADE: [&str; 47] = [
+    const MADE: [&str; 50] = [
         "New alarm",
         "New timer",
         "Close",
@@ -207,12 +241,14 @@ mod tests {
         "End",
         "9 minutes more",
         "The time is up",
-        "Escape stops it.",
+        "The computer stays awake for alarms, but closing the lid or turning it off silences them.",
+        "Alarms ring only while you are signed in and the computer is awake.",
         "Start",
         "Stop",
         "Reset",
         "Lap",
-        "Any key gives you 9 minutes more. Escape stops it.",
+        "Change alarm",
+        "Alarm removed",
         "Fastest",
         "Slowest",
         "Lap 3",
@@ -228,7 +264,8 @@ mod tests {
         "No alarm",
         "To begin with",
         "Recent",
-        "None",
+        "Timer removed",
+        "City removed",
         "Hours",
         "Minutes",
         "Seconds",
@@ -236,7 +273,7 @@ mod tests {
         "sec",
         "30 sec",
         "Rings in 1 minute",
-        "Press + to set one.",
+        "Undo",
         "1 hour 1 minute",
     ];
 

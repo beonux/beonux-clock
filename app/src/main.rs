@@ -28,8 +28,8 @@ fn locale() -> String {
 }
 
 /// Ask systemd for the next ring, and say what went wrong.
-fn plan_next(places: &Places) {
-    let done = plan(places, now(), &mut run_one);
+fn plan_next(places: &Places, rings: bool) {
+    let done = plan(places, now(), rings, &mut run_one);
     done.err()
         .iter()
         .for_each(|error| eprintln!("beonux-clock-window: {error}"));
@@ -42,7 +42,7 @@ fn main() -> glib::ExitCode {
         std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
     let planner = Planner::new({
         let places = places.clone();
-        move || plan_next(&places)
+        move |rings| plan_next(&places, rings)
     });
     let code = run(Setup {
         places,

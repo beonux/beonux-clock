@@ -59,7 +59,7 @@ pub fn both() {
     stage.pass(10);
     assert_eq!(card.calls().len(), 3);
     press(&card.window, "Stop");
-    assert!(says(&card.window, "Tea") && says(&card.window, "Escape stops it."));
+    assert!(says(&card.window, "Tea") && !says(&card.window, "Escape stops it."));
     // Any key is only an answer to an alarm.
     assert!(!key(&card.window, Key::a, NONE));
     press(&card.window, "Stop");

@@ -19,7 +19,7 @@ use gtk::Orientation;
 use super::dial::Dial;
 use super::Link;
 use crate::maker::Maker;
-use crate::parts::{ball, clear, entry, head, note, page, Entry};
+use crate::parts::{ball, clear, entry, head, note, page, plus, Entry};
 use crate::say;
 
 /// The lengths that are offered to a person who has not started a timer yet, in minutes.
@@ -58,6 +58,11 @@ pub struct Timers {
     pub all: gtk::Box,
     /// The wheels.
     pub maker: Rc<Maker>,
+    /// Opens the wheels while a timer is there.
+    pub plus: gtk::Button,
+    title: gtk::Label,
+    /// A person wants one more timer.
+    is_open: Cell<bool>,
     link: Link,
     lines: gtk::Box,
     shown: RefCell<Vec<Line>>,
@@ -79,7 +84,9 @@ impl Timers {
     #[must_use]
     pub fn new(link: Link) -> Rc<Self> {
         let session = Rc::clone(&link.session);
-        let head = head(&session.say("Timers"));
+        let (head, title) = head(&session.say("Timers"));
+        let plus = plus(&session.say("New timer"));
+        head.append(&plus);
         let parts = [
             (24, "hours", "Hours"),
             (60, "min", "Minutes"),
@@ -100,6 +107,9 @@ impl Timers {
         let timers = Rc::new(Self {
             all: page(&head, &below),
             maker,
+            plus,
+            title,
+            is_open: Cell::default(),
             link,
             lines,
             shown: RefCell::default(),
@@ -110,6 +120,7 @@ impl Timers {
         });
         timers.listen();
         timers.empty();
+        timers.fold(false);
         timers
     }
 
@@ -118,10 +129,11 @@ impl Timers {
             let own = Rc::downgrade(self);
             move || own.upgrade().iter().for_each(|own| deed(own))
         };
-        let (start, empty, typed) = (does(Self::start), does(Self::empty), does(Self::look));
-        let deck = &self.maker.deck;
+        let (start, leave, typed) = (does(Self::start), does(Self::cancel), does(Self::look));
+        let (deck, open) = (&self.maker.deck, does(Self::open));
         deck.right.connect_clicked(move |_| start());
-        deck.left.connect_clicked(move |_| empty());
+        deck.left.connect_clicked(move |_| leave());
+        self.plus.connect_clicked(move |_| open());
         self.maker.name.connect_changed(move |_| typed());
         for wheel in &self.maker.wheels {
             wheel.connect_changed(does(Self::look));
@@ -132,7 +144,8 @@ impl Timers {
     fn look(&self) {
         let time = self.maker.time();
         let is_first = time == FIRST && self.maker.name.text().is_empty();
-        self.maker.deck.left.set_sensitive(!is_first);
+        let can_leave = !is_first || self.is_open.get();
+        self.maker.deck.left.set_sensitive(can_leave);
         self.maker.deck.right.set_sensitive(seconds(&time) > 0);
     }
 
@@ -142,6 +155,54 @@ impl Timers {
         self.look();
     }
 
+    /// Either the timers that run or the wheels for one more. One thing at a time is easier to read.
+    fn fold(&self, has_timers: bool) {
+        let is_new = self.is_open.get() && has_timers;
+        self.is_open.set(is_new);
+        self.maker.all.set_visible(is_new || !has_timers);
+        self.plus.set_visible(has_timers && !is_new);
+        for part in [
+            self.lines.upcast_ref::<gtk::Widget>(),
+            self.asleep.upcast_ref(),
+        ] {
+            part.set_visible(has_timers && !is_new);
+        }
+        let title = if is_new { "New timer" } else { "Timers" };
+        self.title.set_label(&self.link.session.say(title));
+    }
+
+    /// Show the wheels, and give them the keys.
+    pub fn open(&self) {
+        let has_timers = !self.link.session.book().timers.is_empty();
+        self.is_open.set(has_timers);
+        self.fold(has_timers);
+        self.look();
+        self.maker.wheels[1].grab_focus();
+    }
+
+    /// A digit begins the length of a new timer.
+    pub fn enter(&self, digit: u32) {
+        if !self.maker.all.is_visible() {
+            self.open();
+        }
+        self.maker.enter(1, digit);
+    }
+
+    /// Go back to the timers that run. Says whether there was something to leave.
+    pub fn leave(&self) -> bool {
+        let was_open = self.is_open.get();
+        if was_open {
+            self.cancel();
+        }
+        was_open
+    }
+
+    fn cancel(&self) {
+        self.is_open.set(false);
+        self.fold(!self.link.session.book().timers.is_empty());
+        self.empty();
+    }
+
     /// Start what the wheels say.
     fn start(&self) {
         let like = Recent {
@@ -149,6 +210,7 @@ impl Timers {
             sound: self.maker.sound().into(),
             name: self.maker.name.text().into(),
         };
+        self.is_open.set(false);
         self.begin(like);
         self.empty();
     }
@@ -176,8 +238,7 @@ impl Timers {
             self.shown
                 .replace(timers.iter().map(|timer| self.line(timer)).collect());
         }
-        self.lines.set_visible(!timers.is_empty());
-        self.asleep.set_visible(!timers.is_empty());
+        self.fold(!timers.is_empty());
         for (line, timer) in self.shown.borrow().iter().zip(&timers) {
             self.fill(line, timer, now);
         }
@@ -227,7 +288,9 @@ impl Timers {
             .press
             .connect_clicked(move |_| shown.set_visible(!shown.is_visible()));
         let (link, old) = (self.link.clone(), like.clone());
-        remove.connect_clicked(move |_| link.change(|book, _| book.forget(&old)));
+        remove.connect_clicked(move |_| {
+            link.take_away("Timer removed", |book| book.forget(&old));
+        });
         let start = ball(START, &format!("{} {name}", session.say("Start")));
         let (link, like) = (self.link.clone(), like.clone());
         start.connect_clicked(move |_| {
@@ -324,7 +387,9 @@ impl Timers {
         more.update_property(&[Property::Label(&say("One minute more"))]);
         self.hear(&more, id, |timer, now| timer.add(60_000, now));
         let link = self.link.clone();
-        end.connect_clicked(move |_| link.change(|book, _| book.remove(id)));
+        end.connect_clicked(move |_| {
+            link.take_away("Timer removed", |book| book.remove(id));
+        });
         let hands = gtk::Box::new(Orientation::Horizontal, 13);
         hands.append(&end);
         hands.append(&more);

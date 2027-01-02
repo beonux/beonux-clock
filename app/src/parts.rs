@@ -80,16 +80,21 @@ pub struct Entry {
     pub time: gtk::Label,
     /// What they are.
     pub note: gtk::Label,
+    /// How long it is until then, where somebody wants to know.
+    pub soon: gtk::Label,
 }
 
 /// See [`Entry`].
 #[must_use]
 pub fn entry() -> Entry {
-    let (time, note) = (line("digits"), note(""));
+    let (time, note, soon) = (line("digits"), note(""), note(""));
     time.set_ellipsize(gtk::pango::EllipsizeMode::None);
     let words = gtk::Box::new(Orientation::Vertical, 0);
     words.append(&time);
+    soon.set_css_classes(&["heading", "soon"]);
+    soon.set_visible(false);
     words.append(&note);
+    words.append(&soon);
     let press = gtk::Button::builder()
         .child(&words)
         .focus_on_click(false)
@@ -103,6 +108,7 @@ pub fn entry() -> Entry {
         press,
         time,
         note,
+        soon,
     }
 }
 
@@ -119,7 +125,7 @@ impl Entry {
 
 /// The top of a page, with its name. What a person can do there comes after it.
 #[must_use]
-pub fn head(name: &str) -> gtk::Box {
+pub fn head(name: &str) -> (gtk::Box, gtk::Label) {
     let title = line("display");
     title.set_label(name);
     title.set_hexpand(true);
@@ -131,7 +137,16 @@ pub fn head(name: &str) -> gtk::Box {
         .css_classes(["head"])
         .build();
     head.append(&title);
-    head
+    (head, title)
+}
+
+/// The plus in the head of a page. It is the way to a new one, so it is easy to see.
+#[must_use]
+pub fn plus(name: &str) -> gtk::Button {
+    let plus = button::round("list-add-symbolic", name);
+    button::ground(&plus, true);
+    plus.set_valign(gtk::Align::Center);
+    plus
 }
 
 /// A page: its head, and below it what can be scrolled.

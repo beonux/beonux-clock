@@ -8,7 +8,8 @@ use std::sync::mpsc::{channel, Sender};
 use std::thread::JoinHandle;
 
 enum Word {
-    Plan,
+    /// Whether something rings now.
+    Plan(bool),
     End,
 }
 
@@ -21,12 +22,16 @@ pub struct Planner {
 
 impl Planner {
     /// `plan` asks systemd. Many changes at once need only one plan.
-    pub fn new(mut plan: impl FnMut() + Send + 'static) -> Self {
+    pub fn new(mut plan: impl FnMut(bool) + Send + 'static) -> Self {
         let (ask, asked) = channel();
         let thread = std::thread::spawn(move || {
-            while let Ok(Word::Plan) = asked.recv() {
-                let is_last = asked.try_iter().any(|word| matches!(word, Word::End));
-                plan();
+            while let Ok(Word::Plan(mut rings)) = asked.recv() {
+                let mut is_last = false;
+                for word in asked.try_iter() {
+                    rings |= matches!(word, Word::Plan(true));
+                    is_last |= matches!(word, Word::End);
+                }
+                plan(rings);
                 if is_last {
                     break;
                 }
@@ -37,9 +42,9 @@ impl Planner {
 
     /// What the window calls after each change. It may be kept for longer than the planner.
     #[must_use]
-    pub fn asker(&self) -> Rc<dyn Fn()> {
+    pub fn asker(&self) -> Rc<dyn Fn(bool)> {
         let ask = self.ask.clone();
-        Rc::new(move || ask.send(Word::Plan).unwrap_or_default())
+        Rc::new(move |rings| ask.send(Word::Plan(rings)).unwrap_or_default())
     }
 
     /// Wait until the last change is planned, and end. The widgets of a closed window may still
@@ -62,7 +67,7 @@ mod tests {
         let (go, wait) = channel();
         let plans = Arc::new(AtomicUsize::new(0));
         let count = Arc::clone(&plans);
-        let planner = Planner::new(move || {
+        let planner = Planner::new(move |_| {
             count.fetch_add(1, SeqCst);
             wait.recv().unwrap_or_default();
         });
@@ -74,7 +79,7 @@ mod tests {
         let (planner, plans, _go) = counting();
         let ask = planner.asker();
         planner.finish();
-        ask();
+        ask(false);
         assert_eq!(plans.load(SeqCst), 0);
     }
 
@@ -82,9 +87,9 @@ mod tests {
     fn the_last_change_is_planned_before_the_end() {
         let (planner, plans, go) = counting();
         let ask = planner.asker();
-        ask();
-        ask();
-        ask();
+        ask(false);
+        ask(true);
+        ask(false);
         drop(go);
         planner.finish();
         // One for the first change at least, and never more than there were changes.
@@ -95,12 +100,12 @@ mod tests {
     fn a_change_together_with_the_end_is_planned_once() {
         let (planner, plans, go) = counting();
         let ask = planner.asker();
-        ask();
+        ask(false);
         while plans.load(SeqCst) == 0 {
             std::thread::yield_now();
         }
         // The first plan lasts, so these two wait together.
-        ask();
+        ask(true);
         planner.ask.send(Word::End).unwrap();
         drop(go);
         planner.finish();

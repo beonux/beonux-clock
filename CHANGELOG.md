@@ -12,6 +12,13 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The computer stays awake for an alarm and a timer: on Beonux it does not go to sleep by itself before it rings. The form of an
+  alarm says what still silences it.
+- What was removed comes back with "Undo" or Ctrl+Z: an alarm, a timer or a city. It was gone at once.
+- The next alarm says on its own line when it rings. The block above the list is gone, and so are the key instructions on the card.
+- "Stop" stays on the left of the card, for an alarm and for a timer. It changed sides.
+- While a timer runs, the plus opens the wheels for one more. The form for it was cut at the lower edge.
+- The form says "New alarm" or "Change alarm", the plus is easy to see, and the laps stand in the middle of their lines.
 - The user guide and the manual pages are there in French too. F1 opens the guide in the language of the person.
 - A round button with a word grows with it, and a narrow window shows the fastest and the slowest lap below its name. "Réinitialiser" and "Le plus rapide" had no room.
 - The app is under GPL 3.0 or later, like the other apps of Beonux. Its library stays under MIT or Apache 2.0.

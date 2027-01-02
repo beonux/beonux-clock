@@ -46,7 +46,6 @@ pub struct Card {
     time: gtk::Label,
     name: gtk::Label,
     hint: gtk::Label,
-    hands: gtk::Box,
     more: gtk::Button,
     stop: gtk::Button,
     calls: RefCell<VecDeque<Call>>,
@@ -94,19 +93,32 @@ fn in_order(calls: &mut [Call]) {
     calls.sort_by_key(|call| call.sound.is_none());
 }
 
+/// The main button has the accent and the keys. Both keep their sides, so that a hand that is still
+/// asleep finds Stop where it always is.
+fn lead(main: &gtk::Button, other: &gtk::Button) {
+    main.set_css_classes(&["main"]);
+    other.set_css_classes(&["plain"]);
+    main.grab_focus();
+}
+
 impl Card {
     /// A card for these calls, which are at least one.
     #[must_use]
     pub fn new(app: &gtk::Application, link: Link, calls: Vec<Call>) -> Rc<Self> {
         let glyphs = [Glyph::Alarm, Glyph::Timer].map(|one| glyph::new(one, 29));
         let (time, name, hint) = (line("large"), line("title"), note(""));
-        for label in [&time, &name] {
+        for label in [&time, &name, &hint] {
             label.set_halign(gtk::Align::Center);
+            label.set_justify(gtk::Justification::Center);
         }
-        hint.set_halign(gtk::Align::Center);
-        hint.set_justify(gtk::Justification::Center);
         let (more, stop) = (words("", Weight::Plain), words("", Weight::Plain));
-        let hands = gtk::Box::builder().spacing(13).homogeneous(true).build();
+        // What is left of the height goes above and below in equal parts.
+        let hands = gtk::Box::builder()
+            .spacing(13)
+            .homogeneous(true)
+            .vexpand(true)
+            .valign(gtk::Align::Start)
+            .build();
         hands.append(&stop);
         hands.append(&more);
         let all = gtk::Box::builder()
@@ -116,17 +128,15 @@ impl Card {
             .height_request(294)
             .build();
         for glyph in &glyphs {
+            glyph.set_vexpand(true);
+            glyph.set_valign(gtk::Align::End);
             glyph.add_css_class("symbol");
             all.append(glyph);
         }
-        for part in [
-            time.upcast_ref::<gtk::Widget>(),
-            name.upcast_ref(),
-            hands.upcast_ref(),
-            hint.upcast_ref(),
-        ] {
-            all.append(part);
-        }
+        all.append(&time);
+        all.append(&name);
+        all.append(&hands);
+        all.append(&hint);
         let window = gtk::Window::builder()
             .application(app)
             .title(link.session.say("Clock"))
@@ -142,7 +152,6 @@ impl Card {
             time,
             name,
             hint,
-            hands,
             more,
             stop,
             calls: RefCell::new(calls.into()),
@@ -355,30 +364,19 @@ impl Card {
                 "Close",
                 "It could not ring: the computer was off or asleep.",
             ),
-            (true, _) => ("One minute more", "Stop", "Escape stops it."),
-            _ => (
-                "9 minutes more",
-                "Stop",
-                "Any key gives you 9 minutes more. Escape stops it.",
-            ),
+            (true, _) => ("One minute more", "Stop", ""),
+            _ => ("9 minutes more", "Stop", ""),
         };
         self.more.set_visible(!more.is_empty());
         self.more.set_label(&say(more));
         self.stop.set_label(&say(stop));
         self.hint.set_label(&say(hint));
+        self.hint.set_visible(!hint.is_empty());
         if self.is_alarm() {
-            self.lead(&self.more, &self.stop);
+            lead(&self.more, &self.stop);
         } else {
-            self.lead(&self.stop, &self.more);
+            lead(&self.stop, &self.more);
         }
-    }
-
-    /// The main button has the accent and the keys, and it is the last one.
-    fn lead(&self, main: &gtk::Button, other: &gtk::Button) {
-        main.set_css_classes(&["main"]);
-        other.set_css_classes(&["plain"]);
-        self.hands.reorder_child_after(main, Some(other));
-        main.grab_focus();
     }
 
     fn sound(&self, call: &Call) {

@@ -142,6 +142,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Ringing | Also while the window is closed, as systemd starts it | Works in the tests |
 | Other programs | Everything as one line of JSON, once or after each change | Works in the tests |
 | Languages | English and French | Works in the tests |
+| Staying awake | On Beonux the computer does not go to sleep by itself before a ring | Works in the tests |
 | Sleep | An alarm wakes a sleeping computer | Not there |
 
 ---
@@ -181,7 +182,7 @@ The library also understands typed words, for programs that take text. `7:30 Get
 
 ### It rings while the window is closed
 
-After each change the clock asks systemd to start it at the next alarm or timer. When it could not ring in time, as the computer was off or asleep, it says so without a sound.
+After each change the clock asks systemd to start it at the next alarm or timer, and to keep an idle computer awake until then. When it could not ring in time, as the computer was off or asleep, it says so without a sound.
 
 ### The time zones of your system
 
@@ -234,7 +235,7 @@ assert_eq!(length("10 min tea"), Some((600, "tea".into())));
 
 ## When not to use beonux-clock
 
-It does not wake a sleeping computer and does not turn one on, so do not rely on it alone when you must get up. It rings only while you are signed in. It does not set the clock of the computer, and it knows only cities that have a time zone of their own.
+It does not wake a sleeping computer and does not turn one on. A closed lid silences it, so do not rely on it alone when you must get up. It rings only while you are signed in. It does not set the clock of the computer, and it knows only cities that have a time zone of their own.
 
 ---
 

@@ -36,7 +36,7 @@ The app is under `GPL-3.0-or-later`, its library under `MIT OR Apache-2.0`. The 
 
 | To build | To run |
 | :--- | :--- |
-| Rust 1.92 or later, make, pkg-config, Python 3 | systemd, for alarms while the window is closed |
+| Rust 1.92 or later, make, pkg-config, Python 3 | systemd, for alarms while the window is closed and for `systemd-inhibit` |
 | GTK 4.18 or later, with its headers | GTK 4.18 or later |
 | | `pw-play` of PipeWire, for the sounds |
 | | The time zones in `/usr/share/zoneinfo` |

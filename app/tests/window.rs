@@ -8,6 +8,8 @@
 
 #[path = "support/about.rs"]
 mod about;
+#[path = "support/laps.rs"]
+mod laps;
 #[path = "support/looks.rs"]
 mod looks;
 #[path = "support/pages.rs"]
@@ -18,11 +20,13 @@ mod program;
 mod rings;
 #[path = "support/stage.rs"]
 mod stage;
+#[path = "support/undo.rs"]
+mod undo;
 
 /// A name, and what is tried.
 type Try = (&'static str, fn());
 
-const TRIES: [Try; 34] = [
+const TRIES: [Try; 36] = [
     ("a city that is typed gets a row", pages::adds_a_city),
     ("a city goes away again", pages::removes_a_city),
     (
@@ -44,7 +48,12 @@ const TRIES: [Try; 34] = [
     ("one press starts a timer", pages::starts_a_timer),
     ("the wheels start a timer", pages::starts_with_the_wheels),
     ("a timer is changed while it runs", pages::changes_a_timer),
-    ("the stopwatch takes laps", pages::takes_laps),
+    ("what was taken away comes back", undo::brings_back),
+    (
+        "another desktop gets no promise",
+        undo::promises_only_what_is_true,
+    ),
+    ("the stopwatch takes laps", laps::takes_laps),
     ("every key does its deed", pages::keys),
     ("the menu tells about the app", about::tells),
     ("and it does so in French", about::tells_in_french),

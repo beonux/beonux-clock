@@ -225,3 +225,28 @@ fn the_last_timers_can_be_started_again() {
     let read = Book::read(&format!("recent 1 wood a\n{many}"));
     assert_eq!((read.recent.len(), read.recent[1].seconds), (RECENT, 2));
 }
+
+#[test]
+fn what_was_taken_away_comes_back_to_its_place() {
+    let before = full();
+    let mut book = before.clone();
+    book.put_back(&before);
+    assert_eq!(book, before, "nothing comes twice");
+    let like = book.recent[0].clone();
+    book.forget(&like);
+    for id in [1, 4] {
+        book.remove(id);
+    }
+    book.cities.remove(0);
+    // Meanwhile something else changed, and that stays.
+    book.alarm(2).unwrap().minute = 510;
+    book.put_back(&before);
+    assert_eq!(
+        (&book.cities, &book.recent),
+        (&before.cities, &before.recent)
+    );
+    assert_eq!(book.alarm(1).cloned(), before.clone().alarm(1).cloned());
+    assert_eq!(book.timer(4).cloned(), before.clone().timer(4).cloned());
+    assert_eq!((book.alarms.len(), book.timers.len()), (3, 2));
+    assert_eq!(book.alarm(2).unwrap().minute, 510);
+}

@@ -348,6 +348,22 @@ impl Book {
         self.timers.retain(|timer| timer.id != id);
     }
 
+    /// Put back what was there `before` and has been taken away since.
+    pub fn put_back(&mut self, before: &Self) {
+        for alarm in &before.alarms {
+            if self.alarm(alarm.id).is_none() {
+                self.alarms.push(alarm.clone());
+            }
+        }
+        for timer in &before.timers {
+            if self.timer(timer.id).is_none() {
+                self.timers.push(timer.clone());
+            }
+        }
+        back(&mut self.cities, &before.cities);
+        back(&mut self.recent, &before.recent);
+    }
+
     /// What is to ring now, after it was looked at the last time. An alarm that
     /// rings once is off from then on, so it cannot ring twice.
     pub fn wake(&mut self, now: i64, home: &Zone) -> Vec<Ring> {
@@ -385,6 +401,15 @@ impl Book {
             _ => None,
         });
         ends.chain(alarm).min()
+    }
+}
+
+/// What is missing takes its old place again.
+fn back<T: Clone + PartialEq>(now: &mut Vec<T>, before: &[T]) {
+    for (at, one) in before.iter().enumerate() {
+        if !now.contains(one) {
+            now.insert(at.min(now.len()), one.clone());
+        }
     }
 }
 

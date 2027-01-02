@@ -60,6 +60,8 @@ The library and the command have no other crates. The window has GTK, and beonux
 
 After each change the window asks systemd for one timer of the session, `beonux-clock-next-` with the moment in its name, at the next alarm or timer. That starts `beonux-clock-window --ring`. If the window is open already, the running program gets the word instead, so nothing rings twice.
 
+Beside that timer stands the lock `beonux-clock-awake-`, a `systemd-inhibit` for an idle computer. A desktop that honours it, as Beonux does, does not go to sleep by itself before the ring. Sleep that a person chooses and a closed lid go on as before. The lock goes with the next change, or ten minutes after the ring, when the card is quiet.
+
 systemd forgets the timer when the person signs out. `beonux-clock.service` runs `beonux-clock plan` at the next sign-in. A timer of a person cannot wake a sleeping computer: Linux keeps that for the system.
 
 `pw-play` of PipeWire plays the sound, for at most ten minutes. The card stays until somebody has seen it.

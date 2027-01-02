@@ -39,6 +39,11 @@ impl Link {
     pub fn change(&self, how: impl FnOnce(&mut Book, i64)) {
         (self.after)(self.session.change(how));
     }
+
+    /// Take something away that can come back. `what` says what it was.
+    pub fn take_away(&self, what: &'static str, how: impl FnOnce(&mut Book)) {
+        (self.after)(self.session.take_away(what, how));
+    }
 }
 
 /// What a control shows without telling anybody, while the page puts it there.

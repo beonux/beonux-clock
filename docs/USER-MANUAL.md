@@ -18,18 +18,19 @@ Below them you can give a name, a sound and the days on which it repeats. Withou
 
 It is faster with the keyboard: type `730` and press Enter. When a wheel has all its digits, the next one takes over.
 
-The next alarm is at the top, with the time until it rings. Press an alarm to change or remove it. Its switch turns it off and keeps it.
+The next alarm says how long it is until it rings. Press an alarm to change or remove it. Its switch turns it off and keeps it. “Undo” brings back what you have just removed.
 
 When it rings, Escape stops it. Almost any other key gives you 9 minutes more. So a sleepy hand cannot turn it off by mistake.
 
 - **The window may be closed.** The alarm still rings, as long as you are signed in.
 - **After a restart** alarms ring once you have signed in.
-- **A sleeping computer is not woken.** The page says so below your alarms. An alarm that is more than 15 minutes late does not ring. Clock says that it was missed.
+- **The computer stays awake.** On Beonux it does not go to sleep by itself before an alarm or a timer rings. The screen still turns off. On battery this uses more power.
+- **A sleeping computer is not woken.** Closing the lid, choosing Sleep and turning the computer off silence an alarm. One that is more than 15 minutes late does not ring. Clock says that it was missed.
 - **When clocks are changed,** an alarm in the hour that comes twice rings the first time. One in the hour that is left out rings as much later as the clocks go forward.
 
 ## Timers
 
-Turn the wheels to the hours, minutes and seconds, and press the round start button. A name and a sound are up to you. The digits that you type go to the minutes first, and then to the seconds. The cross puts the wheels back to five minutes.
+Turn the wheels to the hours, minutes and seconds, and press the round start button. While a timer runs, the plus opens the wheels for one more. A name and a sound are up to you. The digits that you type go to the minutes first, and then to the seconds. The cross puts the wheels back to five minutes.
 
 Several timers run at once, each for up to 24 hours. They are at the top, with a ring that shows how much is left. The button in the ring lets one stand still, and go on. Press its line to let it run a minute longer or to end it.
 
@@ -52,7 +53,8 @@ Start it, take a lap, stop it, and set it back to zero. It goes on while the win
 | A digit | Turns the wheels, on Alarms and Timers |
 | Up, Down | Turn a wheel by one |
 | Enter | Sets the alarm or starts the timer, on a wheel or in the name |
-| Escape | Leaves the wheels, on Alarms |
+| Escape | Leaves the wheels, on Alarms and Timers |
+| Ctrl+Z | Brings back what was removed last |
 | Space, L | Start or stop, and take a lap, on Stopwatch |
 | F1 | This guide |
 | Ctrl+W, Ctrl+Q | Close the window |

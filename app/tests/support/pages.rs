@@ -82,11 +82,12 @@ pub fn has_no_city() {
 }
 
 pub fn adds_an_alarm() {
-    let asleep = "Alarms ring only while you are signed in and the computer is awake.";
+    let asleep =
+        "The computer stays awake for alarms, but closing the lid or turning it off silences them.";
     let stage = Stage::new("alarm");
     let window = stage.usual("alarms");
     let (page, maker) = (&window.alarms.all, &window.alarms.maker);
-    assert!(says(page, "No alarm") && says(page, "Press + to set one.") && !says(page, "Change"));
+    assert!(says(page, "No alarm") && says(page, "New alarm") && says(page, "Alarms"));
     assert!(!says(page, asleep), "nothing can be missed yet");
     let none = ModifierType::empty();
     // Only digits: they open the wheels, and the second wheel follows the first.
@@ -95,10 +96,12 @@ pub fn adds_an_alarm() {
     // Beside the wheels a digit begins at the first one again.
     assert!(key(&window.window, Key::_7, none) && maker.wheels[1].is_focus());
     assert_eq!(maker.time(), [7, 12]);
+    assert!(says(page, asleep), "a person hears it with the first alarm");
+    assert!(says(page, "New alarm") && !says(page, "Alarms"));
     assert!(key(&maker.wheels[1], Key::_0, none) && key(&maker.wheels[1], Key::_0, none));
     enter(&maker.name, "Get up");
     assert!(!maker.all.is_mapped(), "Return is done with it");
-    assert!(says(page, asleep), "a person hears it with the first alarm");
+    assert!(says(page, asleep) && says(page, "Alarms"));
     assert!(!key(&window.window, Key::Return, none));
     assert!(key(&window.window, Key::_9, none));
     assert!(key(&maker.wheels[1], Key::_3, none) && key(&maker.wheels[1], Key::_0, none));
@@ -118,8 +121,8 @@ pub fn adds_an_alarm() {
             .expect("it is shown")
     };
     assert!(
-        shown.iter().position(|one| one == "09:30") < Some(at("07:00")),
-        "the next one is at the top"
+        at("Rings in 1 hour 18 minutes") > at("09:30"),
+        "only the next one says it"
     );
     assert!(
         at("07:00") < at("09:30"),
@@ -160,7 +163,7 @@ pub fn sets_with_the_wheels() {
     assert!(!says(page, "Remove") && maker.chosen_days() == Days::ONCE);
     click(&ball(page, "Cancel"));
     assert!(!maker.all.is_mapped() && stage.book().alarms.is_empty());
-    click(&ball(page, "New alarm"));
+    press(page, "New alarm");
     assert!(key(&window.window, Key::Escape, ModifierType::empty()) && !maker.all.is_mapped());
     assert!(!key(&window.window, Key::Escape, ModifierType::empty()));
     assert!(key(&window.window, Key::n, ModifierType::CONTROL_MASK));
@@ -217,15 +220,16 @@ pub fn changes_an_alarm() {
     switches(page)[1].set_active(false);
     assert!(says(page, "Market, Saturday and Sunday, off") && !stage.book().alarm(2).unwrap().on);
     switches(page)[0].set_active(false);
-    assert!(says(page, "No alarm"));
+    assert!(!texts(page).iter().any(|text| text.starts_with("Rings in")));
     // Whoever changes the time of an alarm wants it to ring.
     press(page, "07:00");
     maker.wheels[1].turn(5);
     click(&ball(page, "Done"));
     let alarm = stage.book().alarms[0].clone();
     assert!(alarm.on && alarm.minute == 425 && says(page, "Rings in 22 hours 53 minutes"));
-    press(page, "Change");
+    press(page, "07:05");
     assert_eq!(maker.time(), [7, 5]);
+    assert!(says(page, "Change alarm"));
     press(page, "Remove");
     assert!(stage.book().alarm(1).is_none() && !maker.all.is_mapped() && says(page, "08:30"));
 }
@@ -236,7 +240,7 @@ pub fn hears_a_sound() {
     });
     let window = stage.usual("alarms");
     let (page, maker) = (&window.alarms.all, &window.alarms.maker);
-    press(page, "Change");
+    press(page, "07:00");
     let opener = all::<gtk::MenuButton>(page, "Bell")[0].clone();
     opener.popup();
     let list = opener.popover().unwrap();
@@ -247,7 +251,7 @@ pub fn hears_a_sound() {
     until("the list goes", || !list.is_visible());
     click(&ball(page, "Done"));
     assert_eq!(stage.book().alarms[0].sound, "wood");
-    press(page, "Change");
+    press(page, "07:00");
     for_a_while(Duration::from_millis(300));
     let log = std::fs::read_to_string(stage.folder.join("played")).unwrap();
     assert_eq!(log, "wood.wav\n", "once is enough");
@@ -337,10 +341,14 @@ pub fn starts_a_timer() {
     let asleep = "If the computer is asleep at the end, a timer rings when it wakes.";
     assert!(says(page, "To begin with") && !maker.deck.left.is_sensitive());
     assert!(!says(page, asleep));
+    // The wheels are open while nothing runs, so a digit only turns them.
+    assert!(key(&window.window, Key::_5, none) && maker.time() == [0, 5, 0]);
     click(&ball(page, "Start"));
     assert!(says(page, asleep), "it stands below the timer that runs");
     assert!(!key(&window.window, Key::a, none));
+    assert!(!maker.all.is_mapped() && !says(page, "New timer"));
     assert!(key(&window.window, Key::_1, none) && key(&maker.wheels[1], Key::_0, none));
+    assert!(says(page, "New timer") && !says(page, asleep));
     assert!(maker.wheels[2].is_focus() && maker.time() == [0, 10, 0]);
     enter(&maker.name, "Tea");
     let set: Vec<_> = stage
@@ -381,9 +389,14 @@ pub fn starts_with_the_wheels() {
         (30_000, "Egg", "pulse")
     );
     assert_eq!(maker.time(), [0, 5, 0], "ready for the next one");
+    click(&ball(page, "New timer"));
+    assert!(maker.all.is_mapped() && maker.wheels[1].is_focus());
     maker.wheels[0].turn(1);
     click(&maker.deck.left);
-    assert_eq!(maker.time(), [0, 5, 0]);
+    assert!(maker.time() == [0, 5, 0] && !maker.all.is_mapped());
+    click(&ball(page, "New timer"));
+    assert!(key(&window.window, Key::Escape, ModifierType::empty()) && !maker.all.is_mapped());
+    assert!(!key(&window.window, Key::Escape, ModifierType::empty()));
     // The same one again, with one press.
     click(&ball(page, "Start Egg, 30 sec"));
     assert_eq!(stage.book().timers[1].sound, "pulse");
@@ -415,42 +428,6 @@ pub fn changes_a_timer() {
     press(page, "Tea, 6 min");
     press(page, "End");
     assert!(stage.book().timers.is_empty() && !says(page, "End"));
-}
-
-pub fn takes_laps() {
-    let stage = Stage::new("laps");
-    let window = stage.usual("stopwatch");
-    let page = &window.watch.all;
-    let none = ModifierType::empty();
-    assert!(says(page, "00:00.00") && !all::<gtk::Button>(page, "Lap")[0].is_sensitive());
-    assert!(key(&window.window, Key::space, none));
-    for seconds in [47, 58, 41, 50] {
-        stage.pass(seconds);
-        assert!(key(&window.window, Key::l, none));
-    }
-    stage.pass(12);
-    let shown = texts(page);
-    for text in [
-        "03:28.00", "Lap 5", "00:12.00", "Fastest", "Slowest", "00:41.00", "02:26.00",
-    ] {
-        assert!(shown.iter().any(|one| one == text), "{text}: {shown:?}");
-    }
-    let at = |text: &str| {
-        shown
-            .iter()
-            .position(|one| one == text)
-            .expect("it is shown")
-    };
-    assert!(at("Lap 5") < at("Lap 4") && at("Fastest") < at("Slowest"));
-    press(page, "Stop");
-    stage.pass(5);
-    assert!(says(page, "03:28.00"), "it stands");
-    press(page, "Go on");
-    stage.pass(3600);
-    assert!(says(page, "1:03:28.00"));
-    press(page, "Stop");
-    press(page, "Reset");
-    assert!(says(page, "00:00.00") && !says(page, "Lap 1"));
 }
 
 pub fn keys() {
