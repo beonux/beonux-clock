@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# beonux-clock: user manual
+# Clock: user manual
 
 Clock has four pages: World, Alarms, Stopwatch and Timers. Everything stays on your computer.
 

@@ -6,6 +6,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use beonux_clock::book::Ring;
 use beonux_clock::status::clock;
@@ -17,6 +18,9 @@ use crate::glyph::{self, Glyph};
 use crate::page::Link;
 use crate::parts::{line, note};
 use crate::sound::{Sound, ROUNDS};
+
+/// So long a card that has changed by itself takes no press: the hand was on its way to the one before.
+const PAUSE: Duration = Duration::from_millis(610);
 
 /// One thing that rings.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -48,6 +52,8 @@ pub struct Card {
     calls: RefCell<VecDeque<Call>>,
     sound: RefCell<Option<Sound>>,
     is_done: Cell<bool>,
+    /// When something else took the place of what the person saw.
+    taken: Cell<Option<Instant>>,
 }
 
 impl std::fmt::Debug for Card {
@@ -142,6 +148,7 @@ impl Card {
             calls: RefCell::new(calls.into()),
             sound: RefCell::default(),
             is_done: Cell::default(),
+            taken: Cell::default(),
         });
         card.listen();
         card.show();
@@ -151,11 +158,11 @@ impl Card {
     fn listen(self: &Rc<Self>) {
         let own = Rc::downgrade(self);
         self.more.connect_clicked(move |_| {
-            own.upgrade().iter().for_each(|own| own.answer(true));
+            own.upgrade().iter().for_each(|own| own.pressed(true));
         });
         let own = Rc::downgrade(self);
         self.stop.connect_clicked(move |_| {
-            own.upgrade().iter().for_each(|own| own.answer(false));
+            own.upgrade().iter().for_each(|own| own.pressed(false));
         });
         let keys = gtk::EventControllerKey::new();
         keys.set_propagation_phase(gtk::PropagationPhase::Capture);
@@ -169,11 +176,20 @@ impl Card {
         let own = Rc::downgrade(self);
         self.window.connect_close_request(move |_| {
             own.upgrade()
-                .iter()
-                .filter(|own| !own.is_done.get())
-                .for_each(|own| own.close_all());
-            glib::Propagation::Proceed
+                .map_or(glib::Propagation::Proceed, |own| own.leave())
         });
+    }
+
+    /// Somebody closes the card. After a change of its own it stays.
+    fn leave(&self) -> glib::Propagation {
+        if self.is_done.get() {
+            return glib::Propagation::Proceed;
+        }
+        if self.has_just_changed() {
+            return glib::Propagation::Stop;
+        }
+        self.close_all();
+        glib::Propagation::Proceed
     }
 
     /// Any key gives nine minutes more, but one that only helps other keys does nothing.
@@ -184,6 +200,9 @@ impl Card {
             gdk::Key::Tab | gdk::Key::ISO_Left_Tab | gdk::Key::Left | gdk::Key::Right
         );
         let is_press = matches!(key, gdk::Key::Return | gdk::Key::KP_Enter | gdk::Key::space);
+        if self.has_just_changed() {
+            return glib::Propagation::Stop;
+        }
         if key == gdk::Key::Escape {
             self.answer(false);
         } else if is_helper || is_move || is_press || !self.is_alarm() {
@@ -208,7 +227,19 @@ impl Card {
         self.calls.borrow_mut().extend(calls);
         in_order(self.calls.borrow_mut().make_contiguous());
         if self.calls.borrow().front() != first.as_ref() {
+            self.taken.set(Some(Instant::now()));
             self.show();
+        }
+    }
+
+    fn has_just_changed(&self) -> bool {
+        self.taken.get().is_some_and(|then| then.elapsed() < PAUSE)
+    }
+
+    /// A button was pressed.
+    fn pressed(&self, is_later: bool) {
+        if !self.has_just_changed() {
+            self.answer(is_later);
         }
     }
 

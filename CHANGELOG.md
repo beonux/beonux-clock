@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 
 - The app is under GPL 3.0 or later, like the other apps of Beonux. Its library stays under MIT or Apache 2.0.
 - The sun rises and sets at the right minute. It was up to 4 minutes wrong in London, and far more in the north of Norway.
+- A press that was meant for a missed alarm no longer stops a timer that has just begun to ring. After such a change the card takes no press for 0.6 seconds.
 - The menu behind the b ends like that of every Beonux app: the user guide, which F1 opens too, "About Clock" with the version, the licence and the website, and "Quit Clock".
 - The words of a button stay in one line where there is room. "+1 min" took two.
 - A timer that ends while the computer sleeps rings as soon as it wakes. It waited behind the card of a missed alarm.

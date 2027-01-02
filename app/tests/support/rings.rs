@@ -212,6 +212,12 @@ pub fn missed() {
     stage.pass(6060);
     assert!(says(&card.window, "10:13") && says(&card.window, "Train"));
     assert!(stage.told().unwrap().contains("alarm"));
+    // A hand that was on its way to the missed one comes too early.
+    press(&card.window, "Stop");
+    assert!(key(&card.window, Key::Escape, NONE) && key(&card.window, Key::Return, NONE));
+    card.window.close();
+    assert!(says(&card.window, "Train"), "it still rings");
+    for_a_while(Duration::from_millis(700));
     press(&card.window, "Stop");
     assert!(says(&card.window, "Get up"), "it is still told");
     press(&card.window, "Close");
