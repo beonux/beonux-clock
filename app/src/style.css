@@ -29,13 +29,14 @@ scrolledwindow > undershoot.bottom { background-image: linear-gradient(to top, v
 .slim .tabs { margin: 5px 8px 13px; border-radius: 21px; }
 /* The longest word would touch a round end. */
 .slim .tabs button { border-radius: 13px; }
-.slim .lap-row { border-spacing: 8px; }
+.slim .lap-row { border-spacing: 8px 2px; }
 .slim .wheels { padding: 0 8px 0 0; border-spacing: 3px; }
 .slim .maker .heading { margin: 0; font-size: 13px; }
 /* With large letters three words and three wheels just fit. */
 .big .maker .heading { font-weight: 500; }
 /* A long word would touch both ends. Short ones keep the circle. */
-button.round.large.worded { min-width: 55px; padding: 0 21px; border-radius: 55px; }
+button.round.large.worded { border-radius: 55px; }
+button.round.large.worded > label { margin: 0 13px; }
 
 /* The wheels, over a band that shows what is chosen. */
 wheel { font-size: 21px; font-weight: 400; color: var(--bx-text); border-radius: 13px; }
@@ -58,7 +59,7 @@ wheel:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }
 button.open { padding: 0; border: none; border-radius: 8px; background: none; box-shadow: none; color: inherit; font-weight: inherit; }
 button.open:focus-visible { outline: 2px solid var(--bx-text); outline-offset: 2px; }
 .running { margin: 0 0 5px; }
-.lap-row { border-spacing: 13px; min-height: 34px; padding: 0; border-top: 1px solid var(--bx-rim); }
+.lap-row { border-spacing: 13px 2px; min-height: 34px; padding: 0; border-top: 1px solid var(--bx-rim); }
 .pace { color: var(--bx-accent); font-weight: 600; }
 
 /* The card that rings. Its buttons are large, for a hand that is still asleep. */

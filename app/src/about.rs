@@ -12,8 +12,18 @@ use beonux_texts::Language;
 use gtk::gio;
 use gtk::prelude::*;
 
-/// The manual, which is a part of the program.
+/// The manual in both languages, which is a part of the program.
 const MANUAL: &str = include_str!("USER-MANUAL.md");
+const FRENCH: &str = include_str!("USER-MANUAL.fr.md");
+
+/// The manual in the language of the person.
+fn manual(language: &Language) -> &'static str {
+    if language.is_other() {
+        FRENCH
+    } else {
+        MANUAL
+    }
+}
 
 /// Let the menu of this window open both.
 pub fn link(window: &gtk::ApplicationWindow, session: &Rc<Session>) {
@@ -25,7 +35,11 @@ pub fn link(window: &gtk::ApplicationWindow, session: &Rc<Session>) {
                 if name == "about" {
                     open(over, &session.language);
                 } else {
-                    guide::open(over, &session.say("Clock User Guide"), MANUAL);
+                    guide::open(
+                        over,
+                        &session.say("Clock User Guide"),
+                        manual(&session.language),
+                    );
                 }
             });
         });
@@ -52,4 +66,24 @@ pub fn open(over: &impl IsA<gtk::Window>, language: &Language) -> gtk::Window {
             close: &say("Close"),
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn everybody_gets_the_guide_in_their_language() {
+        for (locale, text) in [
+            ("fr_FR.UTF-8", FRENCH),
+            ("en_GB.UTF-8", MANUAL),
+            ("de_DE.UTF-8", MANUAL),
+        ] {
+            assert_eq!(
+                manual(&Language::new(locale, "Clock = Horloge")),
+                text,
+                "{locale}"
+            );
+        }
+    }
 }

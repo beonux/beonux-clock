@@ -175,7 +175,7 @@ impl Maker {
     /// Where the window is narrow, the buttons stand below the wheels and the days below their
     /// name. Where it is slim, the days need two rows.
     pub fn turn(&self, is_narrow: bool, is_slim: bool) {
-        self.deck.turn(is_narrow);
+        self.deck.turn(is_narrow, false);
         self.name.set_width_request(if is_slim { 144 } else { 233 });
         lay(&self.ring, &self.days, if is_slim { 4 } else { 7 });
         let (way, gap) = if is_narrow {

@@ -42,8 +42,9 @@ install: app
 	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/lib/systemd/user" app/data/beonux-clock.service
 	@sed -i 's|^ExecStart=/usr/bin/|ExecStart=$(PREFIX)/bin/|' "$(DESTDIR)$(PREFIX)/lib/systemd/user/beonux-clock.service"
 	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/man/man1" man/beonux-clock.1 man/beonux-clock-window.1
+	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/man/fr/man1" man/fr/beonux-clock.1 man/fr/beonux-clock-window.1
 	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock" LICENSES/GPL-3.0-or-later.txt LICENSES/MIT.txt LICENSES/Apache-2.0.txt
-	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/doc/beonux-clock" docs/USER-MANUAL.md
+	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/doc/beonux-clock" docs/USER-MANUAL.md docs/USER-MANUAL.fr.md
 	@install -Dm0644 completions/beonux-clock.bash "$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-clock"
 	@install -Dm0644 completions/beonux-clock-window.bash "$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-clock-window"
 	@install -Dm0644 completions/beonux-clock-window.fish "$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-clock-window.fish"
@@ -61,13 +62,16 @@ uninstall:
 		"$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-clock-window.fish" \
 		"$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-clock.fish" \
 		"$(DESTDIR)$(PREFIX)/share/man/man1/beonux-clock.1" \
+		"$(DESTDIR)$(PREFIX)/share/man/fr/man1/beonux-clock.1" \
 		"$(DESTDIR)$(PREFIX)/share/man/man1/beonux-clock-window.1" \
+		"$(DESTDIR)$(PREFIX)/share/man/fr/man1/beonux-clock-window.1" \
 		"$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-clock" \
 		"$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-clock-window"
 	@rm -f "$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock/GPL-3.0-or-later.txt" \
 		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock/MIT.txt" \
 		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock/Apache-2.0.txt"
 	@rm -f "$(DESTDIR)$(PREFIX)/share/doc/beonux-clock/USER-MANUAL.md"
+	@rm -f "$(DESTDIR)$(PREFIX)/share/doc/beonux-clock/USER-MANUAL.fr.md"
 	@# A folder goes only when it is empty: what somebody else put there stays.
 	@rmdir "$(DESTDIR)$(PREFIX)/share/licenses/beonux-clock" 2>/dev/null || true
 	@rmdir "$(DESTDIR)$(PREFIX)/share/doc/beonux-clock" 2>/dev/null || true
@@ -77,7 +81,9 @@ verify-install:
 	@$(MAKE) --no-print-directory install PREFIX=/usr DESTDIR="$(CURDIR)/target/stage"
 	@python3 -I scripts/check_install.py target/stage
 	@python3 -I scripts/check_manual.py man/beonux-clock.1 target/stage/usr/bin/beonux-clock
+	@python3 -I scripts/check_manual.py man/fr/beonux-clock.1 target/stage/usr/bin/beonux-clock
 	@python3 -I scripts/check_manual.py man/beonux-clock-window.1 target/stage/usr/bin/beonux-clock-window --help-all
+	@python3 -I scripts/check_manual.py man/fr/beonux-clock-window.1 target/stage/usr/bin/beonux-clock-window --help-all
 	@python3 -I scripts/check_completions.py target/stage/usr/bin/beonux-clock
 	@python3 -I scripts/check_completions.py target/stage/usr/bin/beonux-clock-window
 	@touch target/stage/usr/share/licenses/beonux-clock/of-somebody-else

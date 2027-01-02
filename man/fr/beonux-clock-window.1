@@ -1,0 +1,54 @@
+.\" SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH BEONUX-CLOCK-WINDOW 1 2027-01-02 "beonux-clock 0.0.1" "Commandes utilisateur"
+.SH NOM
+beonux-clock-window \- la fenêtre d’Horloge
+.SH SYNOPSIS
+.B beonux-clock-window
+.RI [ OPTION ]
+.SH DESCRIPTION
+Horloge ouvre sa fenêtre\~: heures du monde, alarmes, chronomètre et minuteurs.
+Si Horloge est déjà lancée, c’est elle qui l’ouvre.
+.PP
+Les alarmes et les minuteurs sonnent aussi quand la fenêtre est fermée.
+systemd lance ce programme au bon moment.
+.SH OPTIONS
+.TP
+.BI \-\-page= PAGE
+Ouvre cette page\~:
+.BR world ", " alarms ", " stopwatch " ou " timers .
+.TP
+.B \-\-ring
+Fait sonner ce qui doit sonner maintenant, sans la fenêtre.
+systemd utilise cette option.
+.TP
+.BR \-h ", " \-\-help
+Affiche les options.
+.TP
+.B \-\-help\-all
+Affiche toutes les options.
+.TP
+.B \-\-help\-gapplication
+Affiche les options ajoutées par GTK.
+.TP
+.B \-\-gapplication\-service
+Attend sans fenêtre.
+Cette option sert au bus de session.
+.SH TOUCHES
+Ctrl et 1 à 4 ouvrent les quatre pages, Ctrl et N les roues pour une nouvelle alarme, Ctrl et T celles pour un nouveau minuteur.
+F1 ouvre le guide.
+Ctrl et W, ou Ctrl et Q, ferme la fenêtre.
+.SH FICHIERS
+.TP
+.I ~/.local/state/beonux-clock/clock.txt
+Les alarmes, minuteurs, tours et villes, un par ligne.
+.SH ENVIRONNEMENT
+.TP
+.BR LC_ALL ", " LC_MESSAGES ", " LANG
+La première de ces variables qui est définie choisit l’anglais ou le français.
+.SH CODE DE RETOUR
+0 après la fermeture de la fenêtre, 1 quand une option est inconnue.
+.SH SIGNALER UN DÉFAUT
+https://github.com/beonux/beonux-clock/issues
+.SH VOIR AUSSI
+.BR beonux-clock (1)

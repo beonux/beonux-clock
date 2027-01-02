@@ -256,7 +256,7 @@ Clock reads the time zones and its own file, and opens no network connection. It
 
 ## Documentation
 
-- [User manual](docs/USER-MANUAL.md): the window, the command, its JSON and the file. Also [in the Beonux handbook](https://docs.beonux.com/manuals/clock/) from release 0.0.1 on
+- [User manual](docs/USER-MANUAL.md), also [in French](docs/USER-MANUAL.fr.md): the window, the command, its JSON and the file. Also [in the Beonux handbook](https://docs.beonux.com/manuals/clock/) from release 0.0.1 on
 - [How it is built](docs/ARCHITECTURE.md)
 - [Threat model](docs/THREAT_MODEL.md)
 - [Dependencies](docs/DEPENDENCIES.md): what comes from elsewhere, and why

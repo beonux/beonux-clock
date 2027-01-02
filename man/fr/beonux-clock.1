@@ -1,0 +1,79 @@
+.\" SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH BEONUX-CLOCK 1 2027-01-02 "beonux-clock 0.0.1" "Commandes utilisateur"
+.SH NOM
+beonux-clock \- heures du monde, alarmes, minuteurs et chronomètre
+.SH SYNOPSIS
+.B beonux-clock status \-\-json
+.br
+.B beonux-clock status \-\-follow
+.br
+.B beonux-clock plan
+.br
+.B beonux-clock \-\-version
+.br
+.B beonux-clock \-\-help
+.SH DESCRIPTION
+Le programme dit ce que sait Horloge de Beonux\~: la prochaine alarme, les minuteurs, le chronomètre, ainsi que l’heure, le lever et le coucher du soleil de chaque ville.
+Il écrit une ligne de JSON, pour une barre ou un autre programme.
+La fenêtre est un programme à part,
+.BR beonux-clock-window .
+.SH COMMANDES
+.TP
+.B status \-\-json
+Écrit tout sur une ligne de JSON.
+.TP
+.B status \-\-follow
+Écrit la même ligne, puis de nouveau après chaque changement, tant que quelqu’un la lit.
+.TP
+.B plan
+Demande à systemd de sonner à la prochaine alarme ou au prochain minuteur.
+La fenêtre le fait après chaque changement, et beonux-clock.service à chaque ouverture de session.
+.TP
+.B \-\-version
+Écrit la version.
+.TP
+.B \-\-help
+Écrit une aide courte.
+.SH SORTIE
+Un instant est compté en secondes depuis 1970, ou en millisecondes quand le nom du nombre se termine par _ms.
+.SH ENVIRONNEMENT
+.TP
+.B TZ
+Le fuseau de cet ordinateur par son nom, comme Asia/Tokyo.
+.TP
+.B TZDIR
+Le dossier des fuseaux horaires, à la place de /usr/share/zoneinfo.
+.TP
+.B XDG_STATE_HOME
+Le dossier des données, à la place de ~/.local/state.
+.TP
+.B XDG_RUNTIME_DIR
+Le dossier des sockets de ceux qui suivent.
+.SH FICHIERS
+.TP
+.I ~/.local/state/beonux-clock/clock.txt
+Les alarmes, minuteurs, tours et villes, un par ligne.
+.TP
+.I /usr/lib/systemd/user/beonux-clock.service
+Prépare la prochaine sonnerie à l’ouverture d’une session.
+.SH CODE DE RETOUR
+.TP
+.B 0
+Tout va bien.
+.TP
+.B 1
+Un fichier est illisible, personne ne peut suivre, ou systemd ne garde pas le plan.
+.TP
+.B 2
+La commande est mal écrite.
+.SH EXEMPLES
+.nf
+beonux-clock status \-\-json
+TZ=Asia/Tokyo beonux-clock status \-\-json
+.fi
+.SH SIGNALER UN DÉFAUT
+https://github.com/beonux/beonux-clock/issues
+.SH VOIR AUSSI
+.BR beonux-clock-window (1).
+Le guide\~: https://github.com/beonux/beonux-clock/blob/main/docs/USER-MANUAL.fr.md

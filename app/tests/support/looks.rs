@@ -152,6 +152,11 @@ fn look_at_all(window: &beonux_clock_app::window::Window, at: &str) {
     window.begin("alarms");
     look("wheels");
     window.alarms.leave();
+    // A watch that stands still has other words in its buttons.
+    window.go("stopwatch");
+    window.watch.toggle();
+    look("still");
+    window.watch.toggle();
 }
 
 /// A phone, a quarter and a half of a small screen, and a wide window. A quarter and a half once

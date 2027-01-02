@@ -12,7 +12,7 @@ use gtk::Orientation;
 
 use super::Link;
 use crate::deck::Deck;
-use crate::parts::{clear, give_room, has_large_letters, head, large_word, line, page};
+use crate::parts::{clear, has_large_letters, head, large_word, line, page};
 
 /// The page.
 #[derive(Debug)]
@@ -30,11 +30,19 @@ pub struct Stopwatch {
     now: (gtk::Grid, [gtk::Label; 4]),
     rows: gtk::Box,
     shown: Cell<Option<usize>>,
-    is_slim: Cell<bool>,
+    width: Cell<Width>,
+}
+
+/// How much room the window has for a line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Width {
+    Wide,
+    Narrow,
+    Slim,
 }
 
 /// A line of the list: its name, what is special, its length, and what the watch showed.
-fn row(is_slim: bool) -> (gtk::Grid, [gtk::Label; 4]) {
+fn row(width: Width) -> (gtk::Grid, [gtk::Label; 4]) {
     let parts = ["name", "pace", "heading even", "note even"].map(line);
     let all = gtk::Grid::builder().css_classes(["lap-row"]).build();
     for (part, column) in parts.iter().zip(0..) {
@@ -44,23 +52,24 @@ fn row(is_slim: bool) -> (gtk::Grid, [gtk::Label; 4]) {
     for part in &parts[2..] {
         part.set_xalign(1.0);
     }
-    lay(&all, &parts, is_slim);
+    lay(&all, &parts, width);
     (all, parts)
 }
 
-/// Its four columns are equal, or as wide as their words where the window is slim. Large letters have no room there
-/// for four: what is special then stands below the name, and what the watch showed below the length.
-fn lay(all: &gtk::Grid, parts: &[gtk::Label; 4], is_slim: bool) {
-    let places = if is_slim && has_large_letters() {
-        [(0, 0), (0, 1), (1, 0), (1, 1)]
-    } else {
-        [(0, 0), (1, 0), (2, 0), (3, 0)]
+/// Its four columns are equal. In a narrow window and with large letters what is
+/// special stands below the name. In a slim one the columns are
+/// as wide as their words, and with large letters what the watch showed stands below the length.
+fn lay(all: &gtk::Grid, parts: &[gtk::Label; 4], width: Width) {
+    let places = match (width, has_large_letters()) {
+        (Width::Slim, true) => [(0, 0), (0, 1), (1, 0), (1, 1)],
+        (Width::Wide, false) => [(0, 0), (1, 0), (2, 0), (3, 0)],
+        _ => [(0, 0), (0, 1), (1, 0), (2, 0)],
     };
     for (part, (column, line)) in parts.iter().zip(places) {
         all.remove(part);
         all.attach(part, column, line, 1, 1);
     }
-    all.set_column_homogeneous(!is_slim);
+    all.set_column_homogeneous(width != Width::Slim);
 }
 
 impl Stopwatch {
@@ -78,7 +87,7 @@ impl Stopwatch {
             gtk::Box::new(Orientation::Vertical, 0),
             gtk::Box::new(Orientation::Vertical, 0),
         );
-        let now = row(false);
+        let now = row(Width::Wide);
         below.append(&deck.all);
         below.append(&now.0);
         below.append(&rows);
@@ -104,7 +113,7 @@ impl Stopwatch {
             now,
             rows,
             shown: Cell::new(None),
-            is_slim: Cell::new(false),
+            width: Cell::new(Width::Wide),
         })
     }
 
@@ -120,9 +129,15 @@ impl Stopwatch {
 
     /// The window is narrow, or even slim.
     pub fn turn(&self, is_narrow: bool, is_slim: bool) {
-        self.deck.turn(is_narrow);
-        self.is_slim.set(is_slim);
-        lay(&self.now.0, &self.now.1, is_slim);
+        // Large words have no room beside the time, and in a slim window none beside each other.
+        let is_large = has_large_letters();
+        self.deck.turn(is_narrow || is_large, is_slim && is_large);
+        self.width.set(match (is_narrow, is_slim) {
+            (_, true) => Width::Slim,
+            (true, _) => Width::Narrow,
+            _ => Width::Wide,
+        });
+        lay(&self.now.0, &self.now.1, self.width.get());
         self.shown.set(None);
         self.show();
     }
@@ -146,8 +161,6 @@ impl Stopwatch {
             (false, _) => "Go on",
         };
         self.start.set_label(&session.say(start));
-        give_room(&self.start);
-        give_room(&self.lap);
         self.lap
             .set_label(&session.say(if runs || shown == 0 { "Lap" } else { "Reset" }));
         self.lap.set_sensitive(shown > 0);
@@ -174,6 +187,9 @@ impl Stopwatch {
         let session = &self.link.session;
         parts[0].set_label(&session.say(&format!("Lap {number}")));
         parts[1].set_label(&session.say(pace));
+        // An empty line below the name would only take room.
+        let has_column = self.width.get() == Width::Wide && !has_large_letters();
+        parts[1].set_visible(!pace.is_empty() || has_column);
         parts[2].set_label(&hundredths(length));
         parts[3].set_label(&hundredths(shown));
     }
@@ -187,7 +203,7 @@ impl Stopwatch {
             .zip(watch.paces())
             .zip(&watch.marks);
         for (at, ((length, pace), &mark)) in laps.enumerate().rev() {
-            let (all, parts) = row(self.is_slim.get());
+            let (all, parts) = row(self.width.get());
             let pace = match pace {
                 Pace::Fastest => "Fastest",
                 Pace::Slowest => "Slowest",

@@ -44,21 +44,13 @@ pub fn large(symbol: &str, name: &str, is_main: bool) -> gtk::Button {
     button
 }
 
-/// The same with a word, for what no symbol says.
+/// The same with a word, for what no symbol says. A long word makes it longer than high.
 #[must_use]
 pub fn large_word(is_main: bool) -> gtk::Button {
     let button = gtk::Button::builder().css_classes(["round"]).build();
     enlarge(&button, is_main);
+    button.add_css_class("worded");
     button
-}
-
-/// Large letters make a word longer than its round button. Then the button is longer than high.
-pub fn give_room(button: &gtk::Button) {
-    if has_large_letters() {
-        button.add_css_class("worded");
-    } else {
-        button.remove_css_class("worded");
-    }
 }
 
 fn enlarge(button: &gtk::Button, is_main: bool) {
